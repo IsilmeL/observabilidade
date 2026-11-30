@@ -1,0 +1,15 @@
+# Grafana dashboard provider for the Agent Portal dashboards.
+# Mounted into otel-lgtm's provisioning folder by docker-compose.yml; the JSON files
+# in ./dashboards are reloaded every 10 s, so edits show up without a restart.
+apiVersion: 1
+
+providers:
+  - name: agent-portal
+    folder: Agent Portal
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 10
+    options:
+      path: /otel-lgtm/agent-portal-dashboards
+      foldersFromFilesStructure: false

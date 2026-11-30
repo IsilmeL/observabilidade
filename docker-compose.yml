@@ -1,0 +1,117 @@
+name: observabilidade
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    ports:
+      - "3000:3000"
+    volumes:
+      # Agent Portal dashboards (Job Inspector, SRE Overview), provisioned at startup.
+      - ./infra/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-portal.yaml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/agent-portal-dashboards:ro
+    mem_limit: 1g
+    networks:
+      - obs
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./infra/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC (backend services)
+      - "4318:4318" # OTLP HTTP (browser)
+      - "13133:13133" # health_check
+    mem_limit: 256m
+    depends_on:
+      - lgtm
+    networks:
+      - obs
+
+  # Node.js services: 256M each, V8 heap capped at 192M (see CLAUDE.md).
+  # Only api-gateway is published to the host; the others stay on the internal network.
+  external-provider:
+    build:
+      context: .
+      dockerfile: services/external-provider/Dockerfile
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    mem_limit: 256m
+    healthcheck: &node-healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      otel-collector:
+        condition: service_started
+    networks:
+      - obs
+
+  agent-adapter:
+    build:
+      context: .
+      dockerfile: services/agent-adapter/Dockerfile
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      EXTERNAL_PROVIDER_URL: http://external-provider:3004
+    mem_limit: 256m
+    healthcheck:
+      <<: *node-healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/health"]
+    depends_on:
+      otel-collector:
+        condition: service_started
+      external-provider:
+        condition: service_healthy
+    networks:
+      - obs
+
+  core-business:
+    build:
+      context: .
+      dockerfile: services/core-business/Dockerfile
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      AGENT_ADAPTER_URL: http://agent-adapter:3003
+    mem_limit: 256m
+    healthcheck:
+      <<: *node-healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/health"]
+    depends_on:
+      otel-collector:
+        condition: service_started
+      agent-adapter:
+        condition: service_healthy
+    networks:
+      - obs
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      CORE_BUSINESS_URL: http://core-business:3002
+    ports:
+      - "3001:3001"
+    mem_limit: 256m
+    healthcheck:
+      <<: *node-healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+    depends_on:
+      otel-collector:
+        condition: service_started
+      core-business:
+        condition: service_healthy
+    networks:
+      - obs
+
+networks:
+  obs:
+    driver: bridge

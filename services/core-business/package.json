@@ -1,0 +1,23 @@
+{
+  "name": "@proto/core-business",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node --import ./dist/instrumentation.js ./dist/index.js",
+    "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json --watch --preserveWatchOutput & node --watch --import ./dist/instrumentation.js ./dist/index.js)"
+  },
+  "dependencies": {
+    "@opentelemetry/instrumentation": "^0.301.2",
+    "@proto/otel-common": "*",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4"
+  }
+}

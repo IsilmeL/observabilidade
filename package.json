@@ -1,0 +1,19 @@
+{
+  "name": "observabilidade",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "npm run build --if-present --workspace=packages && npm run build --if-present --workspace=services",
+    "typecheck": "npm run typecheck --if-present --workspaces"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
