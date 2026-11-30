@@ -8,6 +8,7 @@ import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-grpc';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
 import { PinoInstrumentation } from '@opentelemetry/instrumentation-pino';
+import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
@@ -75,6 +76,8 @@ export function initTelemetry(serviceName: string): void {
       new UndiciInstrumentation(),
       // Defaults keep both log correlation (trace_id/span_id) and log sending to OTLP enabled.
       new PinoInstrumentation(),
+      // Node.js runtime metrics: V8 heap vs. its limit, event-loop delay/utilization, GC.
+      new RuntimeNodeInstrumentation(),
       // No Fastify instrumentation: @fastify/otel adds a duplicate "request" span plus one span
       // per hook and handler. The HTTP server span is enough; services name it with setHttpRoute.
     ],

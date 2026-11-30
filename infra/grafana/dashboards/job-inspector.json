@@ -51,6 +51,13 @@
       "url": "/d/agent-sre-overview",
       "icon": "dashboard",
       "keepTime": true
+    },
+    {
+      "title": "Infrastructure",
+      "type": "link",
+      "url": "/d/agent-infrastructure",
+      "icon": "dashboard",
+      "keepTime": true
     }
   ],
   "panels": [

@@ -11,7 +11,7 @@ Step by step: start the stack, open the frontend, generate traffic, and follow i
 | core-business, agent-adapter, external-provider | Docker (internal only) | 3002, 3003, 3004 |
 | OpenTelemetry Collector | Docker | 4317 (gRPC), 4318 (HTTP), 13133 (health) |
 | Grafana + Tempo + Loki + Prometheus (`otel-lgtm`) | Docker | http://localhost:3000 |
-| Grafana dashboards: Job Inspector, SRE Overview | Loaded from `infra/grafana/` | http://localhost:3000 → Dashboards → Agent Portal |
+| Grafana dashboards: Job Inspector, SRE Overview, Infrastructure | Loaded from `infra/grafana/` | http://localhost:3000 → Dashboards → Agent Portal |
 
 Request path: `frontend → api-gateway → core-business → agent-adapter → external-provider`. Every service sends traces, logs and metrics to the collector, which forwards them to `otel-lgtm`.
 
@@ -181,7 +181,7 @@ The duration histogram has buckets from 10 ms to 10 s.
 
 ### 6.4 Dashboards
 
-Two dashboards load automatically when `lgtm` starts. Open **Dashboards → Agent Portal** in Grafana. Each has a link to the other in its top-right corner.
+Three dashboards load automatically when `lgtm` starts. Open **Dashboards → Agent Portal** in Grafana. Each has a link to the other in its top-right corner.
 
 **Agent Portal · Job Inspector:** everything about one job run.
 
@@ -209,6 +209,16 @@ Everything in it comes from the job's trace and logs. **Metrics never identify a
 1. Spot the symptom in the golden signals.
 2. Find the hop in the Latency or Errors section. Errors usually start at the lowest service in the chain that shows them.
 3. Click a job in **Drill down** to open it in the Job Inspector, then read its trace and logs.
+
+**Agent Portal · Infrastructure:** resource use against the limits that matter on the MacBook. It refreshes every 10 s.
+
+- **Machine RAM (GiB)** box at the top: the physical computer's RAM, 8 by default for the MacBook Neo. Change it when budgeting for another machine.
+- **Stack vs. machine limits:** the machine's CPUs and memory, and how much of the machine's memory is in use. Also the stack's current memory and the sum of its container limits (about 2.3 GiB). **Stack limits / Machine RAM** is the worst case if every container reached its limit; keep it in the green.
+- **Per container:** memory used against each container's limit (100% means the container is killed), memory and CPU per container over time, and network traffic. Filter with **Container**.
+- **Node.js runtime:** V8 heap used against its limit, event-loop delay and utilization, and GC time per service. Filter with **Node service**.
+- **Machine:** CPU utilization, memory by state and load average against the CPU count.
+
+"Machine" means the Linux machine that runs the containers. On macOS that's Docker's VM, so its memory is the size you set in Docker Desktop, OrbStack or Colima, not the Mac's full 8 GB. On Windows it's the WSL2 VM.
 
 The dashboard JSON lives in `infra/grafana/dashboards/`. Grafana reloads it every 10 s, so edits to the files show up without a restart. Changes made in the Grafana UI are lost on `docker compose down`; to keep one, export the dashboard as JSON from Grafana's export menu and replace the file.
 
@@ -244,5 +254,8 @@ docker compose down        # stops and removes the containers
 | The Agent Portal dashboards are missing | `docker compose up -d lgtm` mounts them on start. Check `docker compose logs lgtm` for provisioning errors |
 | Job Inspector shows "No data" | Check the Trace ID box. The time range must include the job; widen it to 3 h if the job is older |
 | SRE Overview panels are empty | They need traffic in the selected range. Run the load test a few times |
+| Infrastructure: no container panels | The collector reads `/var/run/docker.sock`. Check `docker compose logs otel-collector` for `docker_stats` errors. The socket must exist inside the machine running Docker (true for Docker Desktop, OrbStack, Colima and Docker Engine) |
+| Infrastructure: no Node.js runtime panels | The services must be rebuilt after updating: `docker compose up -d --build` |
+| Docker won't start on WSL2 after a crash (`panic: assertion failed` in `journalctl -u docker`) | An abrupt WSL shutdown corrupted Docker's build cache database. Move it aside: `sudo systemctl stop docker docker.socket && sudo mv /var/lib/docker/buildkit /var/lib/docker/buildkit.broken && sudo systemctl start docker`. Only the build cache is lost |
 | A service is `unhealthy` | `docker compose logs <service>` |
 | Collector problems | `docker compose logs otel-collector`: look for `warn` or `error` lines |

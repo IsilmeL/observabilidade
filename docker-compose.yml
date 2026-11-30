@@ -16,8 +16,12 @@ services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    # Root only to read the Docker socket for container metrics (docker_stats).
+    # The socket grants full control of Docker: acceptable for a local prototype only.
+    user: "0:0"
     volumes:
       - ./infra/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "4317:4317" # OTLP gRPC (backend services)
       - "4318:4318" # OTLP HTTP (browser)

@@ -17,6 +17,28 @@ receivers:
           allowed_headers:
             - "*"
 
+  # Infrastructure metrics (Infrastructure dashboard).
+  # CPU, memory and network of every container, read from the Docker socket.
+  docker_stats:
+    endpoint: unix:///var/run/docker.sock
+    collection_interval: 10s
+  # CPU, memory and load of the Linux machine running the containers. On macOS
+  # that is Docker's VM, whose memory size is the real ceiling for the stack.
+  host_metrics:
+    collection_interval: 10s
+    scrapers:
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+      memory:
+        metrics:
+          system.memory.limit:
+            enabled: true
+          system.memory.utilization:
+            enabled: true
+      load:
+
 processors:
   memory_limiter:
     check_interval: 1s
@@ -44,6 +66,10 @@ service:
       receivers: [otlp]
       processors: [memory_limiter, batch]
       exporters: [otlp_grpc, debug]
+    metrics/infra:
+      receivers: [docker_stats, host_metrics]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch]
