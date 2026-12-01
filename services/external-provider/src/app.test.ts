@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildApp } from './app.js';
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const run = { task_id: 'task-1', system_instruction: 'be brief', user_payload: 'text', max_tokens: 1000 };
 
@@ -20,10 +21,9 @@ async function callProvider(headers: Record<string, string> = {}) {
   return pending;
 }
 
-beforeAll(async () => {
+beforeAll(() => {
   vi.useFakeTimers({ toFake: ['setTimeout'] });
-  process.env['PORT'] = '0';
-  ({ app } = await import('./index.js'));
+  app = buildApp();
 });
 
 afterAll(async () => {
@@ -74,5 +74,35 @@ describe('external-provider', () => {
   it('rejects a body without task_id with 400', async () => {
     const res = await app.inject({ method: 'POST', url: '/v1/agent/run', payload: { ...run, task_id: '' } });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+// Characterization of x-simulate-scenario and x-attempt handling. Node.js joins repeated headers into
+// one string ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string,
+// the empty string and the missing header are observable.
+describe('external-provider: scenario and attempt headers', () => {
+  it('treats an empty scenario as the normal scenario', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': '' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('treats a repeated scenario header ("agent_error, agent_error") as the normal scenario', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'agent_error, agent_error' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('treats an empty x-attempt as attempt 1', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': '' });
+    expect(res.statusCode).toBe(429);
+  });
+
+  it('treats a non-numeric x-attempt as attempt 1', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': 'second' });
+    expect(res.statusCode).toBe(429);
+  });
+
+  it('reads a repeated x-attempt ("2, 2") by its leading number', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': '2, 2' });
+    expect(res.statusCode).toBe(200);
   });
 });

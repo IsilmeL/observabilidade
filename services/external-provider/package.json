@@ -1,6 +1,6 @@
 {
   "name": "@proto/external-provider",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,7 @@
   "dependencies": {
     "@opentelemetry/instrumentation": "^0.301.2",
     "@proto/otel-common": "*",
+    "@proto/service-kit": "*",
     "fastify": "^5.12.8"
   },
   "devDependencies": {

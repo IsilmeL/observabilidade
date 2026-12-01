@@ -1,10 +1,12 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 // Stands in for agent-adapter. Each test sets the status and body it should answer with.
 let adapterReply: { status: number; body: unknown } = { status: 200, body: {} };
 let adapterCalls: Array<Record<string, unknown>> = [];
+let adapterHeaders: Array<IncomingMessage['headers']> = [];
 const stub: Server = createServer((req, res) => {
   let body = '';
   req.on('data', (chunk: Buffer) => {
@@ -12,12 +14,13 @@ const stub: Server = createServer((req, res) => {
   });
   req.on('end', () => {
     adapterCalls.push(JSON.parse(body) as Record<string, unknown>);
+    adapterHeaders.push(req.headers);
     res.writeHead(adapterReply.status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(adapterReply.body));
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const job = { jobName: 'unit job', agentType: 'summarizer', inputData: 'some text' };
 
@@ -29,13 +32,12 @@ async function balance(): Promise<number> {
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['AGENT_ADAPTER_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}` });
 });
 
 beforeEach(async () => {
   adapterCalls = [];
+  adapterHeaders = [];
   await app.inject({ method: 'POST', url: '/credits/reset' });
 });
 
@@ -108,5 +110,34 @@ describe('core-business', () => {
 
     const res = await app.inject({ method: 'POST', url: '/credits/reset' });
     expect(res.json()).toEqual({ balance: 1000 });
+  });
+});
+
+// Characterization of x-simulate-scenario handling. Node.js joins repeated headers into one string
+// ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string, the
+// empty string and the missing header are observable.
+describe('core-business: x-simulate-scenario forwarding to the adapter', () => {
+  async function forwardedScenario(headers: Record<string, string | string[]>) {
+    adapterReply = { status: 200, body: { output: 'done', tokensUsed: 10, steps: 3 } };
+    const res = await app.inject({ method: 'POST', url: '/jobs', headers, payload: job });
+    expect(res.statusCode).toBe(201);
+    expect(adapterHeaders).toHaveLength(1);
+    return adapterHeaders[0]?.['x-simulate-scenario'];
+  }
+
+  it('forwards a plain value unchanged', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': 'normal' })).toBe('normal');
+  });
+
+  it('does not forward an empty value', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': '' })).toBeUndefined();
+  });
+
+  it('does not forward a missing header', async () => {
+    expect(await forwardedScenario({})).toBeUndefined();
+  });
+
+  it('forwards a repeated header as the joined string Node.js produces', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': ['normal', 'timeout'] })).toBe('normal, timeout');
   });
 });

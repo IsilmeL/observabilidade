@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 type ProviderMode = 'ok' | 'rate_limit_then_ok' | 'always_500';
 
@@ -35,16 +36,14 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const execute = { jobId: 'job-1', jobName: 'unit job', agentType: 'code-reviewer', inputData: 'diff' };
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['EXTERNAL_PROVIDER_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = buildApp({ externalProviderUrl: `http://127.0.0.1:${port}` });
 });
 
 beforeEach(() => {
@@ -111,5 +110,34 @@ describe('agent-adapter', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(providerCalls).toHaveLength(0);
+  });
+});
+
+// Characterization of x-simulate-scenario handling. Node.js joins repeated headers into one string
+// ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string, the
+// empty string and the missing header are observable.
+describe('agent-adapter: x-simulate-scenario forwarding to the provider', () => {
+  async function forwardedScenario(headers: Record<string, string | string[]>) {
+    mode = 'ok';
+    const res = await app.inject({ method: 'POST', url: '/execute', headers, payload: execute });
+    expect(res.statusCode).toBe(200);
+    expect(providerCalls).toHaveLength(1);
+    return providerCalls[0]?.headers['x-simulate-scenario'];
+  }
+
+  it('forwards a plain value unchanged', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': 'normal' })).toBe('normal');
+  });
+
+  it('does not forward an empty value', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': '' })).toBeUndefined();
+  });
+
+  it('does not forward a missing header', async () => {
+    expect(await forwardedScenario({})).toBeUndefined();
+  });
+
+  it('forwards a repeated header as the joined string Node.js produces', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': ['normal', 'timeout'] })).toBe('normal, timeout');
   });
 });

@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 interface StubCall {
   method: string;
@@ -23,14 +24,12 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: Awaited<ReturnType<typeof buildApp>>;
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['CORE_BUSINESS_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = await buildApp({ coreBusinessUrl: `http://127.0.0.1:${port}` });
 });
 
 afterAll(async () => {
@@ -72,6 +71,26 @@ describe('api-gateway', () => {
     expect(JSON.parse(call?.body ?? '')).toEqual(job);
   });
 
+  it('adds the CORS headers before the API key check, so the browser can read a 401', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/jobs', headers: { origin: 'http://localhost:5173' } });
+    expect(res.statusCode).toBe(401);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+  });
+
+  it('answers a CORS preflight without an API key', async () => {
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/jobs',
+      headers: {
+        origin: 'http://localhost:5173',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'x-api-key,x-simulate-scenario',
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-headers']).toContain('x-simulate-scenario');
+  });
+
   it('answers 429 once a key goes over 20 requests per second', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 21; i++) {
@@ -84,5 +103,36 @@ describe('api-gateway', () => {
     // Another key has its own window.
     const other = await app.inject({ method: 'GET', url: '/api/jobs', headers: { 'x-api-key': 'other-key' } });
     expect(other.statusCode).toBe(201);
+  });
+});
+
+// Characterization of x-simulate-scenario handling. Node.js joins repeated headers into one string
+// ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string, the
+// empty string and the missing header are observable.
+describe('api-gateway: x-simulate-scenario forwarding', () => {
+  async function forwardedScenario(headers: Record<string, string | string[]>) {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/jobs',
+      headers: { 'x-api-key': `scenario-${calls.length}`, ...headers },
+    });
+    expect(res.statusCode).toBe(201);
+    return calls.at(-1)?.headers['x-simulate-scenario'];
+  }
+
+  it('forwards a plain value unchanged', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': 'timeout' })).toBe('timeout');
+  });
+
+  it('does not forward an empty value', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': '' })).toBeUndefined();
+  });
+
+  it('does not forward a missing header', async () => {
+    expect(await forwardedScenario({})).toBeUndefined();
+  });
+
+  it('forwards a repeated header as the joined string Node.js produces', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': ['timeout', 'agent_error'] })).toBe('timeout, agent_error');
   });
 });
