@@ -109,7 +109,7 @@ As variáveis de ambiente (`*_URL` e `PORT`) agora só são lidas no `index.ts`,
 - **Testes básicos do PR #1:** todos os casos foram mantidos e agora usam `buildApp(deps)` com `app.inject()`.
 - **Ordem dos hooks do gateway:** dois testes novos fixam que o CORS roda antes da checagem de API key (um 401 leva `access-control-allow-origin`) e que o preflight `OPTIONS` passa sem API key.
 - **Suíte e2e sem alteração** (`git diff main -- tests/e2e` vazio): `npm run stack:backend` + `npm run test:e2e` com as imagens reconstruídas, **11/11 testes passando**, incluindo o teste de telemetria (trace atravessando os quatro serviços e logs com `trace_id` e `span_id` no Loki).
-- **Onde foi testado:** WSL2 (Linux x86_64). Os containers rodavam as versões 1.0.2 com `packages/service-kit/dist`, usando de 53 a 55 MiB dos 256 MiB de cada serviço Node. **Teste no MacBook Neo: _pendente_.** O CI também roda o e2e em arm64 (`ubuntu-24.04-arm`).
+- **Onde foi testado:** no **MacBook Neo** (arm64, 8 GB), com `npm run stack:backend` + `npm run test:e2e` passando, e no WSL2 (Linux x86_64). No WSL2, os containers rodavam as versões 1.0.2 com `packages/service-kit/dist`, usando de 53 a 55 MiB dos 256 MiB de cada serviço Node. O CI também roda o e2e em amd64 e arm64.
 - **Regra de lint:** `@proto/service-kit` entrou no `noRestrictedImports` de `instrumentation.ts` e do pacote de telemetria. Verificamos que um import de teste em `services/core-business/src/instrumentation.ts` gera erro.
 
 ## 6. Testes adicionados e cobertura
