@@ -69,11 +69,17 @@ Antes da tag, a versão foi verificada em execução: build e tipos sem erros, o
 | [collaborators.txt](evidencias/01-versao-1.0.0/collaborators.txt) | Colaboradores do repositório |
 | [verificacao-execucao.md](evidencias/01-versao-1.0.0/verificacao-execucao.md) | Comandos, códigos de status, spans por serviço e log com `trace_id`/`span_id` |
 
-Capturas de tela (a inserir):
+**Figura 1.1:** página inicial do repositório, com a tag e a release v1.0.0.
 
-- _[01-repositorio-tag.png: página inicial do repositório mostrando a tag v1.0.0]_
-- _[01-releases-v1.0.0.png: página Releases com a v1.0.0]_
-- _[01-colaboradores.png: Settings → Collaborators com a professora]_
+![Página inicial do repositório com a tag v1.0.0](evidencias/screenshots/01-repositorio-tag.png)
+
+**Figura 1.2:** release v1.0.0 publicada no GitHub, com as notas em pt-BR.
+
+![Release v1.0.0](evidencias/screenshots/01-releases-v1.0.0.png)
+
+**Figura 1.3:** colaboradores do repositório, incluindo a professora (`sofialarissa`).
+
+![Colaboradores do repositório](evidencias/screenshots/01-colaboradores.png)
 
 ## 2. Leitura de código
 
