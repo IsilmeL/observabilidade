@@ -184,7 +184,7 @@ export function App() {
         <section className="card">
           <h2>Tools</h2>
           <div className="tool">
-            <button className="button primary" onClick={handleLoadTest} disabled={loadTestRunning}>
+            <button type="button" className="button primary" onClick={handleLoadTest} disabled={loadTestRunning}>
               {loadTestRunning ? 'Running load test…' : 'Load test (10 mixed jobs)'}
             </button>
             <p className="hint">
@@ -199,7 +199,7 @@ export function App() {
             )}
           </div>
           <div className="tool">
-            <button className="button secondary" onClick={handleReset} disabled={resetting}>
+            <button type="button" className="button secondary" onClick={handleReset} disabled={resetting}>
               {resetting ? 'Resetting…' : 'Reset credits'}
             </button>
             <p className="hint">Sets the balance back to 1000. Jobs need at least 50 credits.</p>
@@ -240,7 +240,7 @@ export function App() {
                     <td className="num">{job.creditsConsumed}</td>
                     <td className="num">{(job.durationMs / 1000).toFixed(2)} s</td>
                     <td>
-                      <button className="trace" onClick={() => void copyTraceId(job.traceId)}>
+                      <button type="button" className="trace" onClick={() => void copyTraceId(job.traceId)}>
                         {copiedTraceId === job.traceId ? 'Copied!' : job.traceId}
                       </button>
                     </td>

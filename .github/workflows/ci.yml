@@ -1,0 +1,429 @@
+# CI/CD for the Agent Portal. docs/trabalho-pratico/evidencias/04-pipeline/pipeline.md explains each job.
+#
+#   changes ─┬─ version-check (PRs)
+#            ├─ quality ── test ─┬─ sonar
+#            │                   └─ e2e (amd64, arm64) ── publish (main)
+#            └─ release (v* tags)
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Keep every run on main and on tags (each one may publish); cancel superseded runs elsewhere.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+permissions: {}
+
+env:
+  REGISTRY: ghcr.io/isilmel
+  IMAGE_PREFIX: observabilidade
+  BACKEND_SERVICES: api-gateway core-business agent-adapter external-provider
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.result.outputs.code }}
+      image: ${{ steps.result.outputs.image }}
+      runtime: ${{ steps.result.outputs.runtime }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Image inputs: a service's own files (tests excluded), the shared packages and the root manifests.
+      # 'every' means a file must match all patterns of a filter, which is how the test exclusion works.
+      - id: image
+        if: github.event_name == 'push' && github.ref_type == 'branch' || github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: every
+          filters: |
+            api-gateway: ['services/api-gateway/**', '!**/*.test.ts']
+            core-business: ['services/core-business/**', '!**/*.test.ts']
+            agent-adapter: ['services/agent-adapter/**', '!**/*.test.ts']
+            external-provider: ['services/external-provider/**', '!**/*.test.ts']
+            otel-common: ['packages/otel-common/**', '!**/*.test.ts']
+            root: ['{package.json,package-lock.json,tsconfig.base.json,.dockerignore}']
+
+      - id: other
+        if: github.event_name == 'push' && github.ref_type == 'branch' || github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            runtime:
+              - 'docker-compose.yml'
+              - 'infra/**'
+              - 'tests/e2e/**'
+            code:
+              - 'services/**'
+              - 'packages/**'
+              - 'tests/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.nvmrc'
+              - 'tsconfig*.json'
+              - 'biome.json'
+              - 'vitest.config.ts'
+              - 'sonar-project.properties'
+              - '.github/workflows/ci.yml'
+
+      - id: result
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          IMAGE_FILTERS: ${{ toJSON(steps.image.outputs) }}
+          OTHER_FILTERS: ${{ toJSON(steps.other.outputs) }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const services = process.env.BACKEND_SERVICES.split(' ');
+          const forceAll = process.env.EVENT === 'workflow_dispatch' || process.env.REF_TYPE === 'tag';
+          const image = JSON.parse(process.env.IMAGE_FILTERS || '{}');
+          const other = JSON.parse(process.env.OTHER_FILTERS || '{}');
+          const changed = (name, filters) => filters[name] === 'true';
+
+          // A service's image also changes when a workspace package it depends on changes.
+          const dependsOn = (svc) => {
+            const pkg = JSON.parse(readFileSync(`services/${svc}/package.json`, 'utf8'));
+            return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
+              .filter((d) => d.startsWith('@proto/'))
+              .map((d) => d.slice('@proto/'.length));
+          };
+          const imageChanged = services.filter(
+            (svc) => forceAll || changed(svc, image) || changed('root', image) || dependsOn(svc).some((p) => changed(p, image)),
+          );
+          const runtimeChanged = forceAll || changed('runtime', other) ? services : imageChanged;
+          const code = forceAll || changed('code', other);
+
+          const out = { code: String(code), image: JSON.stringify(imageChanged), runtime: JSON.stringify(runtimeChanged) };
+          for (const [k, v] of Object.entries(out)) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
+          appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            `### Changes\n\n| Output | Value |\n|---|---|\n| code | ${out.code} |\n| image inputs | \`${out.image}\` |\n| runtime inputs | \`${out.runtime}\` |\n| everything (dispatch or tag) | ${forceAll} |\n`,
+          );
+          console.log(out);
+          EOF
+
+  version-check:
+    name: version-check
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.image != '[]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Each changed service has a higher version than on the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          SERVICES: ${{ needs.changes.outputs.image }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          node --input-type=module <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const base = process.env.BASE_REF;
+          const parse = (v) => v.split('-')[0].split('.').map(Number);
+          const greater = (a, b) => {
+            const [x, y] = [parse(a), parse(b)];
+            for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+            return false;
+          };
+          const rows = [];
+          const failures = [];
+          for (const svc of JSON.parse(process.env.SERVICES)) {
+            const path = `services/${svc}/package.json`;
+            const head = JSON.parse(readFileSync(path, 'utf8')).version;
+            let before = null;
+            try {
+              before = JSON.parse(execFileSync('git', ['show', `origin/${base}:${path}`], { encoding: 'utf8' })).version;
+            } catch {
+              // New service: nothing to compare with.
+            }
+            const ok = before === null || greater(head, before);
+            rows.push(`| ${svc} | ${before ?? '(new)'} | ${head} | ${ok ? 'ok' : 'NOT BUMPED'} |`);
+            if (!ok) failures.push(`${svc} (${before} -> ${head})`);
+          }
+          appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            `### Version check against ${base}\n\n| Service | ${base} | PR | Result |\n|---|---|---|---|\n${rows.join('\n')}\n`,
+          );
+          if (failures.length > 0) {
+            console.error(
+              `::error::These services changed without a higher version: ${failures.join(', ')}. ` +
+                'Bump each one, e.g. npm version patch --workspace=services/<svc> --no-git-tag-version (PLANO.md 1.8).',
+            );
+            process.exit(1);
+          }
+          console.log('Every changed service has a higher version.');
+          EOF
+
+  quality:
+    name: quality
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  test:
+    name: test
+    needs: quality
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  sonar:
+    name: sonar
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage/
+      # Sonar does not run tests: it reads coverage/lcov.info from the test job.
+      # Scope: sonar-project.properties (the same as the v1.0.0 baseline, plus tests and coverage).
+      - id: scan
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+      - name: Quality gate summary
+        if: always()
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          {
+            echo "### SonarQube Cloud"
+            echo
+            if [ "$OUTCOME" = success ]; then echo "Quality gate: **passed**"; else echo "Quality gate: **$OUTCOME** (see the scan step)"; fi
+            echo
+            echo "https://sonarcloud.io/summary/new_code?id=IsilmeL_observabilidade"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    needs: [changes, quality, test]
+    # Runs for code changes (after the tests pass) and for compose/infra/e2e-only changes (quality and test
+    # skipped). A failed quality skips test, so both results are checked: a skip never hides a failure.
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.runtime != '[]' &&
+      contains(fromJSON('["success","skipped"]'), needs.quality.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.test.result)
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bring up the whole stack (native architecture, built from this commit)
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Wait for Grafana
+        run: |
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:3000/api/health && exit 0
+            sleep 2
+          done
+          echo "::error::Grafana did not answer at http://localhost:3000/api/health"
+          exit 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
+      - name: Collect container state
+        if: always()
+        run: |
+          mkdir -p e2e-diagnostics
+          docker compose ps -a > e2e-diagnostics/compose-ps.txt
+          docker stats --no-stream > e2e-diagnostics/docker-stats.txt
+          uname -m > e2e-diagnostics/arch.txt
+      - name: Collect container logs
+        if: failure()
+        run: docker compose logs --no-color --timestamps > e2e-diagnostics/compose-logs.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-diagnostics-${{ matrix.runner }}
+          path: e2e-diagnostics/
+          retention-days: 14
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  publish:
+    needs: [changes, quality, test, e2e]
+    # Main only. e2e may be skipped (nothing runtime-related changed) but must never have failed.
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.result == 'success' &&
+      contains(fromJSON('["success","skipped"]'), needs.quality.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.test.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.e2e.result)
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api-gateway, core-business, agent-adapter, external-provider]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          version="$(node -p "require('./services/$SERVICE/package.json').version")"
+          {
+            echo "version=$version"
+            echo "image=$REGISTRY/$IMAGE_PREFIX-$SERVICE"
+            echo "short_sha=${GITHUB_SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: exists
+        env:
+          REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+        run: |
+          if docker buildx imagetools inspect "$REF" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.exists.outputs.exists == 'false'
+        uses: docker/setup-qemu-action@v4
+      - if: steps.exists.outputs.exists == 'false'
+        uses: docker/setup-buildx-action@v4
+      # platforms is the set of build targets for a multi-arch manifest, not a platform pin.
+      - if: steps.exists.outputs.exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.short_sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.title=${{ env.IMAGE_PREFIX }}-${{ matrix.service }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Summary
+        env:
+          SERVICE: ${{ matrix.service }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          EXISTS: ${{ steps.exists.outputs.exists }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          if [ "$EXISTS" = true ]; then result="already present"; else result="published"; fi
+          {
+            echo "| Service | Version | Result | Image |"
+            echo "|---|---|---|---|"
+            echo "| $SERVICE | $VERSION | $result | \`$IMAGE:$VERSION\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: release
+    needs: changes
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Every backend service's version has an image in GHCR
+        run: |
+          missing=""
+          {
+            echo "### Images for $GITHUB_REF_NAME"
+            echo
+            echo "| Service | Version | Image |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for svc in $BACKEND_SERVICES; do
+            version="$(node -p "require('./services/$svc/package.json').version")"
+            ref="$REGISTRY/$IMAGE_PREFIX-$svc:$version"
+            if docker buildx imagetools inspect "$ref" > /dev/null 2>&1; then
+              echo "| $svc | $version | present |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| $svc | $version | **missing** |" >> "$GITHUB_STEP_SUMMARY"
+              missing="$missing $ref"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing images:$missing. Merge the version bump to main first, so publish pushes them."
+            exit 1
+          fi
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          fi

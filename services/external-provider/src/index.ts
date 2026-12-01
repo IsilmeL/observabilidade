@@ -1,9 +1,9 @@
 import { fastify } from 'fastify';
-import { setHttpRoute } from '@proto/otel-common';
+import { listenPort, setHttpRoute } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'external-provider';
-const PORT = 3004;
+const PORT = listenPort(process.env['PORT'], 3004);
 
 interface AgentRunBody {
   task_id: string;
@@ -19,7 +19,8 @@ function headerValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
+// Exported as a test seam: tests import the module with PORT=0 and drive it with app.inject().
+export const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
 
 // Name the HTTP server span after the matched route, e.g. "POST /jobs".
 app.addHook('onRequest', async (request) => {

@@ -3,8 +3,12 @@
 # Works on macOS (arm64) and Linux/WSL2 (x86_64). See RUNBOOK.md.
 #
 #   scripts/stack.sh up [--no-frontend]   Node 24 + npm ci + Docker + containers + frontend
+#   scripts/stack.sh deploy [version]     run the published GHCR images (default: latest), no build
 #   scripts/stack.sh down [--vm]          stop the containers (--vm: also stop Colima on macOS)
-#   scripts/stack.sh status               containers, memory and endpoints
+#   scripts/stack.sh status               containers, images, memory and endpoints
+#
+# deploy pins every Node service to [version]; pin one service with its own variable, e.g.
+#   CORE_BUSINESS_VERSION=1.0.2 scripts/stack.sh deploy 1.0.1
 #
 # Colima VM size on macOS (used only when this script starts Colima):
 #   COLIMA_CPU (default 4), COLIMA_MEMORY in GiB (default 4), COLIMA_DISK in GiB (default 40)
@@ -18,6 +22,8 @@ COLIMA_MEMORY="${COLIMA_MEMORY:-4}"
 COLIMA_DISK="${COLIMA_DISK:-40}"
 # The containers can reach about 2.9 GiB in total; the Docker VM needs some on top.
 MIN_DOCKER_MEM_BYTES=3758096384 # 3.5 GiB, what a 4 GiB VM reports as MemTotal
+# Node services built by the pipeline and published as ghcr.io/isilmel/observabilidade-<service>.
+NODE_SERVICES="external-provider agent-adapter core-business api-gateway"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
@@ -93,6 +99,25 @@ wait_for() { # url, name
   die "$2 did not answer at $1. See: docker compose logs"
 }
 
+wait_backend() {
+  wait_for http://localhost:3001/health "api-gateway"
+  wait_for http://localhost:3000/api/health "Grafana"
+  wait_for http://localhost:13133 "otel-collector"
+}
+
+print_images() {
+  local svc id image
+  for svc in $NODE_SERVICES; do
+    id="$(docker compose ps -q "$svc" 2>/dev/null || true)"
+    if [ -n "$id" ]; then
+      image="$(docker inspect --format '{{.Config.Image}}' "$id")"
+      printf '    %-18s %s\n' "$svc" "$image"
+    else
+      printf '    %-18s %s\n' "$svc" "not running"
+    fi
+  done
+}
+
 cmd_up() {
   local frontend=1
   for arg in "$@"; do
@@ -109,9 +134,7 @@ cmd_up() {
   info "Building and starting the containers"
   docker compose up -d --build --wait --wait-timeout 300
 
-  wait_for http://localhost:3001/health "api-gateway"
-  wait_for http://localhost:3000/api/health "Grafana"
-  wait_for http://localhost:13133 "otel-collector"
+  wait_backend
   info "Backend ready"
   echo "    Grafana:  http://localhost:3000  (Dashboards -> Agent Portal)"
   echo "    Gateway:  http://localhost:3001"
@@ -124,6 +147,24 @@ cmd_up() {
   fi
   info "Starting the frontend (Ctrl+C stops it; the containers keep running)"
   exec npm run dev --workspace=services/frontend
+}
+
+cmd_deploy() {
+  [ "$#" -le 1 ] || die "usage: scripts/stack.sh deploy [version]"
+  export APP_VERSION="${1:-latest}"
+  ensure_docker
+
+  info "Pulling the published images (version $APP_VERSION)"
+  # shellcheck disable=SC2086 # NODE_SERVICES is a list of names
+  docker compose pull $NODE_SERVICES
+  info "Starting the containers from the published images (no build)"
+  docker compose up -d --no-build --wait --wait-timeout 300
+
+  wait_backend
+  info "Deployed. Images running:"
+  print_images
+  echo "    Grafana:  http://localhost:3000  (Dashboards -> Agent Portal)"
+  echo "    Gateway:  http://localhost:3001"
 }
 
 cmd_down() {
@@ -150,7 +191,7 @@ check() { # url, name
 
 cmd_status() {
   docker info >/dev/null 2>&1 || die "Docker is not running."
-  docker compose ps --format 'table {{.Name}}\t{{.Status}}'
+  docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}'
   echo
   docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
   echo
@@ -163,8 +204,9 @@ cmd_status() {
 
 case "${1:-up}" in
   up) shift || true; cmd_up "$@" ;;
+  deploy) shift; cmd_deploy "$@" ;;
   down) shift; cmd_down "$@" ;;
   status) cmd_status ;;
-  -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) die "unknown command: $1 (use up, down or status)" ;;
+  -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: $1 (use up, deploy, down or status)" ;;
 esac

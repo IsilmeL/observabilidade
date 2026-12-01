@@ -1,10 +1,10 @@
 import cors from '@fastify/cors';
 import { fastify, type FastifyReply, type FastifyRequest } from 'fastify';
-import { setHttpRoute } from '@proto/otel-common';
+import { listenPort, setHttpRoute } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'api-gateway';
-const PORT = 3001;
+const PORT = listenPort(process.env['PORT'], 3001);
 const CORE_BUSINESS_URL = process.env['CORE_BUSINESS_URL'] || 'http://core-business:3002';
 // core-business can take ~6 s in the timeout scenario, waiting on the adapter's retry.
 const UPSTREAM_TIMEOUT_MS = 12_000;
@@ -31,7 +31,8 @@ setInterval(() => {
   }
 }, 10_000).unref();
 
-const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
+// Exported as a test seam: tests import the module with PORT=0 and drive it with app.inject().
+export const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
 
 // Name the HTTP server span after the matched route, e.g. "POST /jobs".
 app.addHook('onRequest', async (request) => {

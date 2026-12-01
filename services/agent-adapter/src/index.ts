@@ -1,9 +1,9 @@
 import { fastify } from 'fastify';
-import { metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
+import { listenPort, metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'agent-adapter';
-const PORT = 3003;
+const PORT = listenPort(process.env['PORT'], 3003);
 const EXTERNAL_PROVIDER_URL = process.env['EXTERNAL_PROVIDER_URL'] || 'http://external-provider:3004';
 // Each provider attempt takes at most 1100 + 1800 ms (timeout scenario).
 const PROVIDER_TIMEOUT_MS = 5000;
@@ -46,7 +46,8 @@ const retriesCounter = meter.createCounter('agent_provider_retries', {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
+// Exported as a test seam: tests import the module with PORT=0 and drive it with app.inject().
+export const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
 
 // Name the HTTP server span after the matched route, e.g. "POST /jobs".
 app.addHook('onRequest', async (request) => {

@@ -3,3 +3,7 @@ node_modules
 **/dist
 .git
 services/frontend
+**/*.test.ts
+**/*.test.tsx
+**/coverage
+tests

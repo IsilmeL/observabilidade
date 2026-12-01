@@ -35,8 +35,11 @@ services:
       - obs
 
   # Node.js services: 256M each, V8 heap capped at 192M (see CLAUDE.md).
+  # image: the tag `stack.sh deploy` pulls from GHCR (<SVC>_VERSION, else APP_VERSION, else latest).
+  # build: kept, so `stack.sh up` still builds from the local source and tags the result with that name.
   # Only api-gateway is published to the host; the others stay on the internal network.
   external-provider:
+    image: ghcr.io/isilmel/observabilidade-external-provider:${EXTERNAL_PROVIDER_VERSION:-${APP_VERSION:-latest}}
     build:
       context: .
       dockerfile: services/external-provider/Dockerfile
@@ -57,6 +60,7 @@ services:
       - obs
 
   agent-adapter:
+    image: ghcr.io/isilmel/observabilidade-agent-adapter:${AGENT_ADAPTER_VERSION:-${APP_VERSION:-latest}}
     build:
       context: .
       dockerfile: services/agent-adapter/Dockerfile
@@ -77,6 +81,7 @@ services:
       - obs
 
   core-business:
+    image: ghcr.io/isilmel/observabilidade-core-business:${CORE_BUSINESS_VERSION:-${APP_VERSION:-latest}}
     build:
       context: .
       dockerfile: services/core-business/Dockerfile
@@ -97,6 +102,7 @@ services:
       - obs
 
   api-gateway:
+    image: ghcr.io/isilmel/observabilidade-api-gateway:${API_GATEWAY_VERSION:-${APP_VERSION:-latest}}
     build:
       context: .
       dockerfile: services/api-gateway/Dockerfile
