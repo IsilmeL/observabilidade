@@ -140,15 +140,20 @@ Os demais 22 arquivos têm dívida zero.
 
 ## 8. Mapeamento para o registro de dívida técnica
 
-O registro `evidencias/02-leitura-de-codigo/divida-tecnica.md`, produzido no passo P2, **ainda não está na `main`**. Por isso não fizemos o mapeamento de cada achado para um item TD-xx. Os achados reais que devem ser mapeados quando o registro estiver na `main` (ou marcados como "novo") são:
+Mapeamento de cada achado real do Sonar para o registro produzido no item 2, [divida-tecnica.md](../02-leitura-de-codigo/divida-tecnica.md). "Novo" indica um achado que o registro não contém. Os falsos positivos e as decisões intencionais da seção 7 não entram. O registro não foi alterado.
 
-| Achado do Sonar | Item TD |
-|---|---|
-| S7503 nas rotas (6 ocorrências), sintoma do boilerplate copiado nos quatro serviços | a mapear |
-| S6505, `npm ci` sem `--ignore-scripts` nos quatro Dockerfiles | a mapear |
-| Cobertura 0% (nenhum teste; serviços sem pontos de extensão para testes) | a mapear |
+| Achado do Sonar | Onde | Item TD | Observação |
+|---|---|---|---|
+| S7503 na rota `/health` (4 ocorrências) | `agent-adapter` 56, `api-gateway` 89, `core-business` 74, `external-provider` 29 | **TD-18** | Sintoma do boilerplate copiado nos quatro serviços. Tratado em R1. |
+| S7503 em `GET /jobs` e `POST /credits/reset` (2 ocorrências) | `core-business` 76 e 78 | **novo** | Cosmético: o `async` sem `await` em handlers síncronos não está no registro. As duas rotas acessam o estado global de TD-02 e serão tocadas em R3. |
+| S6505: `npm ci` sem `--ignore-scripts` (8 ocorrências) | linhas 10 e 23 dos quatro Dockerfiles | **novo** | Dívida de segurança na configuração do build. O TD-22 trata da duplicação desses Dockerfiles, não desse risco. Se R8 for feita, a correção vale para os quatro de uma vez. |
+| Cobertura 0% | projeto inteiro | **TD-24** e **TD-17** | TD-24: não há testes. TD-17: os serviços não têm ponto de extensão para testes unitários. Tratados no PR #1 (P4). |
+| Maior complexidade cognitiva: `core-business/src/index.ts` (25) | handler `POST /jobs` | **TD-01** | O Sonar não abre ocorrência (nenhuma função passa de 15), mas o arquivo lidera a métrica. Tratado em R2. |
+| Complexidade cognitiva de `agent-adapter/src/index.ts` (17) | laço de retry | **TD-15** | Tratado em R4. |
+| Maior complexidade ciclomática: `frontend/src/App.tsx` (45) | componente único | **TD-23** | Tratado em R9 (opcional). |
+| Duplicação real não medida (0% no Sonar) | boilerplate dos serviços e Dockerfiles | **TD-18** e **TD-22** | A ferramenta não detecta. Só a leitura de código registra essa duplicação. |
 
-O arquivo `divida-tecnica.md` não foi alterado neste passo, para não conflitar com o branch do P2.
+O registro tem 27 itens. Só 7 deles (TD-01, TD-15, TD-17, TD-18, TD-22, TD-23 e TD-24) têm um sinal correspondente no Sonar, e mesmo assim, na maioria dos casos, por uma métrica e não por uma ocorrência. Os demais itens são dívida de projeto, de comportamento e de documentação, que a análise estática não enxerga: por exemplo, a condição de corrida entre a checagem de saldo e a cobrança (TD-03), os spans com nomes enganosos (TD-04 e TD-05) e a lista de tipos de agente espalhada por três lugares (TD-09). Por outro lado, o Sonar trouxe 2 achados novos para o registro: o `async` sem `await` em duas rotas e o `npm ci` sem `--ignore-scripts`.
 
 ## 9. Arquivos brutos
 
