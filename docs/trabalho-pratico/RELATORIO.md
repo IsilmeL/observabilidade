@@ -83,7 +83,37 @@ Antes da tag, a versão foi verificada em execução: build e tipos sem erros, o
 
 ## 2. Leitura de código
 
-_A preencher no passo P2._
+### 2.1 Técnica e alvo
+
+Aplicamos a **Abstração Passo a Passo** (*Stepwise Abstraction*; Linger, Mills & Witt, 1979), a técnica de leitura do experimento de Basili & Selby (1987). O leitor divide o código em blocos primos (sequências, condicionais, laços, `try/catch/finally` e, aqui, os callbacks de span), escreve a abstração funcional de cada bloco de dentro para fora, compõe uma especificação derivada da função inteira e a compara com a especificação pretendida. A técnica foi escolhida porque o projeto não tem testes e a especificação pretendida existe por escrito: as tabelas de serviços e cenários do README e as descrições dos cenários no RUNBOOK.
+
+O alvo foi o ponto mais crítico do sistema, lido na tag `v1.0.0`:
+
+- `core-business` `POST /jobs` (98 linhas): regras de aceitação do job, **cálculo e cobrança de créditos** e a origem de toda a telemetria de negócio;
+- `agent-adapter` `POST /execute` (76 linhas): tradução do contrato e política de retry, das quais depende o resultado de cada job na cadeia distribuída.
+
+### 2.2 Procedimento e resultado
+
+Os dois handlers foram numerados e divididos em blocos primos: 38 blocos e sub-blocos, 25 no core-business (C1–C8) e 13 no adapter (A1–A3). Cada bloco recebeu sua abstração funcional, com entradas, estado lido e escrito e efeitos colaterais (HTTP, spans, métricas, logs). A especificação derivada foi comparada com 15 regras da especificação pretendida: 10 coerentes (várias com ressalvas), 2 divergentes, 2 parcialmente divergentes ou divergentes por omissão e 1 risco latente. Das 9 hipóteses iniciais, 8 foram confirmadas e 1 parcialmente; a leitura também trouxe 6 achados novos.
+
+O procedimento completo, com as listagens numeradas, a tabela de blocos, a especificação derivada e a comparação, está em [abstracao-passo-a-passo.md](evidencias/02-leitura-de-codigo/abstracao-passo-a-passo.md).
+
+### 2.3 Dívidas mais importantes
+
+O registro completo tem **27 itens** (6 de prioridade alta, 9 média e 12 baixa) em [divida-tecnica.md](evidencias/02-leitura-de-codigo/divida-tecnica.md), cada um com local, tipo (Alves et al., 2016), evidência, impacto, esforço e tratamento planejado.
+
+| ID | Dívida | Tipo | Tratamento |
+|---|---|---|---|
+| TD-03 | A checagem de saldo e a cobrança são separadas por um `await`, e o `Math.min` cobra menos que o custo **em silêncio**, com ou sem concorrência (saldo mínimo de 50, custo de até 85) | design | `fix/credit-reservation` após R3 |
+| TD-01 | O handler `POST /jobs` é uma *Long Function* que mistura seis responsabilidades | design | R2: *Extract Function* |
+| TD-02 | `balance` e `history` são estado global mutável | design | R3: *Encapsulate Variable* → *Extract Class* |
+| TD-17 | Cada serviço chama `listen()` no topo do módulo: não há seam de teste | teste | PR #1 (seam mínima) e R1 |
+| TD-24, TD-25, TD-26 | Não há testes, linter nem CI/CD | teste, processo | PR #1 (pipeline) |
+| TD-06 | O pior caso do adapter (≈ 10,2 s) passa do timeout do core-business (10 s); o acoplamento existe só em comentários | arquitetura | R4 quantifica; `fix/timeout-budget` |
+| TD-04 | O span `prepare-agent-context` faz a chamada HTTP ao adapter (*Mysterious Name*) | código | R2: *Change Function Declaration* |
+| TD-08 | A resposta do adapter é usada sem validação: sem `tokensUsed`, o saldo vira `NaN` e a checagem de crédito para de funcionar | código | `fix/` após R2 |
+
+A leitura encontrou o que a análise estática não costuma ver: regras de negócio que divergem da documentação (TD-03, TD-12, TD-13), acoplamento de timeouts entre serviços (TD-06) e um span com nome enganoso (TD-04). A seção 3 compara esses achados com os do SonarQube Cloud.
 
 ## 3. Análise estática inicial
 
