@@ -62,9 +62,9 @@ describe('core-business telemetry: spans', () => {
     adapterReply = { status: 200, body: { output: 'done', tokensUsed: 95, steps: 3 } };
     const { jobId } = (await app.inject({ method: 'POST', url: '/jobs', payload: job })).json() as { jobId: string };
 
-    expect(spans().map((s) => s.name)).toEqual(['validate-job-and-credits', 'prepare-agent-context', 'settle-credits']);
+    expect(spans().map((s) => s.name)).toEqual(['validate-job-and-credits', 'call-agent-adapter', 'settle-credits']);
     expect(span('validate-job-and-credits').attributes).toEqual({ 'job.id': jobId, 'credits.balance': 1000 });
-    expect(span('prepare-agent-context').attributes).toEqual({
+    expect(span('call-agent-adapter').attributes).toEqual({
       'job.id': jobId,
       'job.name': 'unit job',
       'job.agent_type': 'summarizer',
@@ -86,7 +86,7 @@ describe('core-business telemetry: spans', () => {
     const { jobId } = (await app.inject({ method: 'POST', url: '/jobs', payload: job })).json() as { jobId: string };
 
     // TD-05 (accepted): the span that makes the call ends without an error status.
-    expect(span('prepare-agent-context').status.code).toBe(SpanStatusCode.UNSET);
+    expect(span('call-agent-adapter').status.code).toBe(SpanStatusCode.UNSET);
     const settle = span('settle-credits');
     expect(settle.attributes).toEqual({
       'job.id': jobId,

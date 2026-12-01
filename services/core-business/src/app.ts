@@ -113,7 +113,7 @@ function callAgentAdapter(
   scenario: string | undefined,
 ): Promise<AdapterOutcome> {
   const { jobId, jobName, agentType } = job;
-  return tracer.startActiveSpan('prepare-agent-context', async (span): Promise<AdapterOutcome> => {
+  return tracer.startActiveSpan('call-agent-adapter', async (span): Promise<AdapterOutcome> => {
     span.setAttributes({ 'job.id': jobId, 'job.name': jobName, 'job.agent_type': agentType });
     try {
       const headers: Record<string, string> = { 'content-type': 'application/json' };

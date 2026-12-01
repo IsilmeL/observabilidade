@@ -84,7 +84,7 @@ describe('telemetry', () => {
     });
     expect([...trace.services]).toEqual(expect.arrayContaining(SERVICES));
     expect(trace.spans.map((s) => s.name)).toEqual(
-      expect.arrayContaining(['validate-job-and-credits', 'prepare-agent-context', 'settle-credits', 'call-external-agent']),
+      expect.arrayContaining(['validate-job-and-credits', 'call-agent-adapter', 'settle-credits', 'call-external-agent']),
     );
   });
 
