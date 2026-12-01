@@ -121,12 +121,21 @@ Os arquivos mais complexos são os pontos de entrada dos serviços, com toda a l
 
 ### 3.3 Capturas de tela
 
-| Arquivo | Conteúdo |
-|---|---|
-| `evidencias/screenshots/03-sonar-overview-v1.0.0.png` | Overview (Overall code) da v1.0.0 |
-| `evidencias/screenshots/03-sonar-issues-code-smells.png` | Issues filtradas por code smells |
-| `evidencias/screenshots/03-sonar-measures-manutenibilidade.png` | Measures → Maintainability |
-| `evidencias/screenshots/03-sonar-measures-complexidade.png` | Measures → Complexity, por arquivo |
+**Figura 3.1:** visão geral (*Overall Code*) da v1.0.0 no SonarQube Cloud, com a versão 1.0.0 e o commit `41903e51`. O *quality gate* passou. A tela conta as ocorrências por qualidade de software afetada, por isso mostra 14 em *Reliability* apesar de não haver bugs: as 14 ocorrências de code smell (regras S7503 e S6772) também têm um impacto de confiabilidade de severidade baixa.
+
+![Visão geral da v1.0.0 no SonarQube Cloud](evidencias/screenshots/03-sonar-overview-v1.0.0.png)
+
+**Figura 3.2:** as 14 ocorrências de code smell abertas, com esforço total de 1h10min.
+
+![Ocorrências filtradas por code smell](evidencias/screenshots/03-sonar-issues-code-smells.png)
+
+**Figura 3.3:** manutenibilidade. No código total, são 14 ocorrências, 1h10min de dívida, razão de 0,2% e nota A. No gráfico, cada bolha é um arquivo, posicionado pelas linhas de código e pela dívida.
+
+![Medidas de manutenibilidade](evidencias/screenshots/03-sonar-measures-manutenibilidade.png)
+
+**Figura 3.4:** complexidade cognitiva por arquivo (total de 107). Os pontos de entrada dos serviços e o `App.tsx` lideram.
+
+![Complexidade cognitiva por arquivo](evidencias/screenshots/03-sonar-measures-complexidade.png)
 
 ## 4. Pipeline de CI/CD
 
