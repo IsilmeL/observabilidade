@@ -1,9 +1,9 @@
 import { fastify } from 'fastify';
-import { setHttpRoute } from '@proto/otel-common';
+import { listenPort, setHttpRoute } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'external-provider';
-const PORT = Number.parseInt(process.env['PORT'] ?? '3004', 10);
+const PORT = listenPort(process.env['PORT'], 3004);
 
 interface AgentRunBody {
   task_id: string;

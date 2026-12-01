@@ -1,9 +1,9 @@
 import { fastify } from 'fastify';
-import { metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
+import { listenPort, metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'agent-adapter';
-const PORT = Number.parseInt(process.env['PORT'] ?? '3003', 10);
+const PORT = listenPort(process.env['PORT'], 3003);
 const EXTERNAL_PROVIDER_URL = process.env['EXTERNAL_PROVIDER_URL'] || 'http://external-provider:3004';
 // Each provider attempt takes at most 1100 + 1800 ms (timeout scenario).
 const PROVIDER_TIMEOUT_MS = 5000;

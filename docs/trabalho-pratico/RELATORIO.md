@@ -217,8 +217,8 @@ A ordem falha rápido: primeiro as verificações mais baratas; os testes antes 
 
 ### 4.3 Testes criados
 
-- **Seam de teste** (mudança habilitadora, não uma refatoração do item 5): cada serviço lê a porta de `PORT`, com o valor atual como padrão, e exporta o app Fastify. Os quatro serviços foram para a versão 1.0.1.
-- **20 testes unitários** (menos de 1 s), um arquivo por serviço, com `app.inject()` e um servidor HTTP de teste no lugar do serviço seguinte.
+- **Seam de teste** (mudança habilitadora, não uma refatoração do item 5): cada serviço lê a porta de `PORT` (função `listenPort` do pacote compartilhado), com o valor atual como padrão, e exporta o app Fastify. Os quatro serviços foram para a versão 1.0.1.
+- **23 testes unitários** (menos de 1 s), um arquivo por serviço e um para o pacote compartilhado, com `app.inject()` e um servidor HTTP de teste no lugar do serviço seguinte.
 - **11 testes e2e de caracterização** (cerca de 15 s), que fixam o comportamento da v1.0.0: autenticação, rate limit, os quatro cenários, a conta de créditos, o corpo exato do erro 400 e a telemetria (trace pelos quatro serviços, evento de retry e logs com `trace_id` e `span_id`).
 - **Lint com Biome:** o typescript-eslint não roda com o TypeScript 7 do projeto. Uma regra de imports restritos garante que `instrumentation.ts` e o pacote de telemetria não importem `fastify` nem `pino`.
 
@@ -230,7 +230,7 @@ As execuções da pipeline neste PR e na `main` estão listadas em [pipeline.md]
 
 ### 4.5 Capturas de tela
 
-**Figura 4.1:** execução da pipeline no PR, com o grafo dos jobs e a saída do job `changes`. Os quatro serviços tiveram *image inputs* e *runtime inputs* alterados. O `release` e o `publish` foram pulados porque o evento é um PR. O `sonar` falhou no quality gate (cobertura do código novo de 70,6%, abaixo de 80%) e não é uma verificação obrigatória.
+**Figura 4.1:** execução da pipeline no PR, com o grafo dos jobs e a saída do job `changes`. Os quatro serviços tiveram *image inputs* e *runtime inputs* alterados. O `release` e o `publish` foram pulados porque o evento é um PR. Nessa execução, o `sonar` falhou no quality gate (cobertura do código novo de 70,6%, abaixo de 80%). A falha foi corrigida em seguida com testes do ramo do valor padrão da porta (ver [pipeline.md](evidencias/04-pipeline/pipeline.md#11-execuções-da-pipeline)).
 
 ![Grafo dos jobs e saída do changes](evidencias/screenshots/04-pipeline-grafo-jobs.png)
 

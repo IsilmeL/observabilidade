@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { fastify } from 'fastify';
-import { metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
+import { listenPort, metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common';
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'core-business';
-const PORT = Number.parseInt(process.env['PORT'] ?? '3002', 10);
+const PORT = listenPort(process.env['PORT'], 3002);
 const AGENT_ADAPTER_URL = process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003';
 // The adapter can take ~6 s in the timeout scenario (two provider attempts plus the retry delay).
 const ADAPTER_TIMEOUT_MS = 10_000;

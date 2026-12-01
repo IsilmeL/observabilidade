@@ -111,12 +111,12 @@ O teste no runner arm64 não substitui o teste no MacBook Neo, que tem 8 GB e ro
 
 Na v1.0.0, cada serviço cria o app Fastify e chama `listen()` numa porta fixa no topo do módulo, então nada podia ser testado no mesmo processo (TD-17). Este PR faz a **menor mudança possível** para criar uma seam de teste, e ela **não é uma das refatorações do item 5**:
 
-- a porta vem de `process.env.PORT`, com o valor de hoje como padrão (3001 a 3004);
+- a porta vem de `process.env.PORT`, com o valor de hoje como padrão (3001 a 3004). A escolha fica em uma função pura do pacote compartilhado, `listenPort(process.env['PORT'], <porta>)` em `@proto/otel-common`, testada nos dois ramos (com e sem `PORT`). Assim, o ramo do valor padrão é coberto sem que um teste precise abrir a porta real;
 - o `src/index.ts` exporta a instância do Fastify (`export const app`).
 
 O comportamento em produção não muda: mesma porta, mesma inicialização, instrumentação carregada com `--import`. Os quatro serviços passam para a versão **1.0.1**, porque seus *image inputs* mudaram.
 
-### 8.2 Testes unitários (20 testes, menos de 1 s)
+### 8.2 Testes unitários (23 testes, menos de 1 s)
 
 Cada `src/index.test.ts` define `PORT=0`, aponta a URL do serviço seguinte para um servidor HTTP de teste (`node:http`, sem dependência nova), importa `./index.js` dinamicamente e usa `app.inject()`.
 
@@ -125,6 +125,7 @@ Cada `src/index.test.ts` define `PORT=0`, aponta a URL do serviço seguinte para
 | api-gateway | `/health`; 401 sem `x-api-key`; requisição repassada ao stub com corpo e cenário; 429 na 21ª requisição em um segundo, com janela separada por chave |
 | core-business | `/health`; 400 para `agentType` desconhecido, sem chamar o adapter; 201 com a conta de créditos (`ceil(tokensUsed / 10)`: 95 tokens → 10 créditos, saldo 1000 → 990); 502 sem cobrança quando o adapter responde erro; reset dos créditos |
 | agent-adapter | `/health`; 200 com o payload traduzido; retry depois de um 429, com `x-attempt` 1 e 2; 500 sem retry → 502; 400 para corpo inválido |
+| otel-common | `listenPort`: sem `PORT` ou com `PORT` vazio usa a porta padrão; com `PORT` usa o valor, inclusive 0 |
 | external-provider | `/health`; cenários `normal`, `agent_error`, `rate_limit` (429 na tentativa 1, 200 na 2) e `timeout` (504); 400 para corpo inválido. Verificam formato e status, não os valores aleatórios |
 
 Nenhum teste espera um timeout real. No `external-provider`, o `setTimeout` é simulado (`vi.useFakeTimers`) e o relógio avança até a resposta, então as latências de 250 a 2900 ms não custam tempo. O único atraso real é o intervalo de 200 ms entre as tentativas do adapter. O teste da duração do cenário `timeout` (4 a 7 s) fica no e2e.
@@ -170,9 +171,9 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 | [46748781041](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041/job/143005982477) | pull_request, commit `cd737a1` (demonstração: `external-provider` voltou para 1.0.0) | **`version-check` falhou**: "These services changed without a higher version: external-provider (1.0.0 -> 1.0.0)" |
 | [46749005228](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228/job/143006918669) | pull_request, commit `c6e7745` (1.0.1 restaurada) | **`version-check` passou**; quality, test, e2e amd64 e e2e arm64 passaram; `sonar` falhou no quality gate |
 
-**Quality gate do SonarQube Cloud neste PR:** o gate da organização ("Sonar way for Agentic AI") falha só pela cobertura do código novo: **70,6%, abaixo de 80%**. As linhas e condições novas sem cobertura são:
+**Quality gate do SonarQube Cloud neste PR:** nas primeiras execuções, o gate da organização ("Sonar way for Agentic AI") falhou só pela cobertura do código novo: **70,6%, abaixo de 80%**. As partes novas sem cobertura eram:
 
-- o ramo do valor padrão em `process.env['PORT'] ?? '<porta>'` nos quatro serviços: os testes sempre definem `PORT=0`, e cobrir o padrão exigiria abrir a porta real durante o teste;
+- o ramo do valor padrão em `process.env['PORT'] ?? '<porta>'` nos quatro serviços (4 condições): os testes sempre definem `PORT=0`, e cobrir o padrão exigiria abrir a porta real durante o teste;
 - a linha com `type="button"` no `App.tsx`: o frontend não tem testes.
 
-Não há bugs, vulnerabilidades nem duplicação novos. O job `sonar` mostra o gate, mas não é uma verificação obrigatória. Por isso o PR pode ser mergeado com o gate vermelho, e o motivo fica registrado aqui. Nas refatorações, o código novo dos serviços passa a ser coberto pelos testes unitários feitos pela seam.
+**Correção:** a escolha da porta passou para a função `listenPort` em `@proto/otel-common`, com testes unitários dos dois ramos. Os serviços apenas a chamam, sem ramo próprio. Com isso, a cobertura do código novo sobe para cerca de 94%, e a única linha nova sem cobertura é a do `App.tsx`. O gate não foi alterado.

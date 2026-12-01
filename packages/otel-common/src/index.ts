@@ -51,6 +51,14 @@ export function setHttpRoute(route: string): void {
   if (rpcMetadata?.type === RPCType.HTTP) rpcMetadata.route = route;
 }
 
+/**
+ * The port a service listens on: the PORT environment value when set (tests use 0 for a random port),
+ * otherwise the service's fixed default.
+ */
+export function listenPort(value: string | undefined, defaultPort: number): number {
+  return value ? Number.parseInt(value, 10) : defaultPort;
+}
+
 export function initTelemetry(serviceName: string): void {
   if (sdk) return;
 
