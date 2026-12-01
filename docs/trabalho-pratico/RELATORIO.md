@@ -228,6 +228,32 @@ O detalhamento de cada job, da detecção de mudanças, do versionamento e dos t
 
 As execuções da pipeline neste PR e na `main` estão listadas em [pipeline.md](evidencias/04-pipeline/pipeline.md#11-execuções-da-pipeline).
 
+### 4.5 Capturas de tela
+
+**Figura 4.1:** execução da pipeline no PR, com o grafo dos jobs e a saída do job `changes`. Os quatro serviços tiveram *image inputs* e *runtime inputs* alterados. O `release` e o `publish` foram pulados porque o evento é um PR. O `sonar` falhou no quality gate (cobertura do código novo de 70,6%, abaixo de 80%) e não é uma verificação obrigatória.
+
+![Grafo dos jobs e saída do changes](evidencias/screenshots/04-pipeline-grafo-jobs.png)
+
+**Figura 4.2:** resumos dos jobs na mesma execução: o `version-check` comparando cada serviço com a `main` (1.0.0 → 1.0.1), os 20 testes unitários e o resultado do quality gate.
+
+![Resumos do version-check, dos testes e do Sonar](evidencias/screenshots/04-resumos-version-check-test-sonar.png)
+
+**Figura 4.3:** o `version-check` falhando na demonstração, um commit que voltou o `external-provider` para 1.0.0 sem mudar o código alterado.
+
+![version-check falhando](evidencias/screenshots/04-version-check-falha.png)
+
+**Figura 4.4:** o `version-check` passando depois de a versão 1.0.1 ser restaurada.
+
+![version-check passando](evidencias/screenshots/04-version-check-sucesso.png)
+
+**Figura 4.5:** job `test`, com os 20 testes unitários e o relatório de cobertura. Cada serviço backend tem entre 84% e 94% das linhas cobertas, e o frontend continua sem testes.
+
+![Testes unitários e cobertura](evidencias/screenshots/04-testes-unitarios-cobertura.png)
+
+**Figura 4.6:** job `e2e` no runner amd64 (`ubuntu-24.04`): a stack inteira compilada deste commit e os 11 testes e2e, incluindo os 3 de telemetria.
+
+![e2e em amd64](evidencias/screenshots/04-e2e-amd64.png)
+
 ## 5. Refatorações
 
 _A preencher nos passos P5 (uma linha por PR de refatoração)._
