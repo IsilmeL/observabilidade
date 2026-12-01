@@ -1,5 +1,8 @@
 # Agent Portal: observability prototype
 
+[![CI](https://github.com/IsilmeL/observabilidade/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IsilmeL/observabilidade/actions/workflows/ci.yml?query=branch%3Amain)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=IsilmeL_observabilidade&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=IsilmeL_observabilidade)
+
 A small distributed system that runs AI-agent "jobs", fully instrumented with OpenTelemetry: every request can be followed from the browser through four backend services in **traces**, **logs** and **metrics** in Grafana. The services simulate rate limits, timeouts and agent errors, so retries and failures show up in the telemetry.
 
 It is built to run on an **8 GB MacBook (arm64)**, with hard memory limits on every container, and also runs on Linux/WSL2 (x86_64).
