@@ -85,7 +85,7 @@ O frontend não tem imagem (roda no host). Ele só participa do filtro `code`.
 
 ## 5. Por que `npm ci`
 
-`npm ci` instala exatamente o que está no `package-lock.json`, apaga o `node_modules` anterior e falha se o lockfile e o `package.json` divergirem. A instalação é **reproduzível**: o CI testa as mesmas versões que vão para a imagem. A instalação acontece **em cada ambiente** (runner amd64, runner arm64, cada estágio de cada Dockerfile), nunca copiando `node_modules` de uma máquina para outra, como exige o `CLAUDE.md`. Assim, as dependências nativas opcionais (por exemplo, o binário do Biome) correspondem à arquitetura da máquina. O lockfile guarda essas dependências para todas as plataformas.
+`npm ci` instala exatamente o que está no `package-lock.json`, apaga o `node_modules` anterior e falha se o lockfile e o `package.json` divergirem. A instalação é **reproduzível**: o CI testa as mesmas versões que vão para a imagem. A instalação acontece **em cada ambiente** (runner amd64, runner arm64, cada estágio de cada Dockerfile), nunca copiando `node_modules` de uma máquina para outra, como exigem as regras do projeto. Assim, as dependências nativas opcionais (por exemplo, o binário do Biome) correspondem à arquitetura da máquina. O lockfile guarda essas dependências para todas as plataformas.
 
 ## 6. Duas arquiteturas e imagens multi-arch
 
@@ -100,7 +100,7 @@ O teste no runner arm64 não substitui o teste no MacBook Neo, que tem 8 GB e ro
 
 | Ferramenta | Uso | Observação |
 |---|---|---|
-| **Biome** 2.6 (`biome.json`) | Lint (`npm run lint`) | O typescript-eslint **não roda com o TypeScript 7** do projeto: a versão 8.74 declara `typescript >=4.8.4 <6.1.0` como dependência *peer* e, forçada, recusa executar ("typescript-eslint does not support TS 7.0"). O TypeScript 7 é o compilador nativo e não expõe mais a API JavaScript de que o typescript-eslint depende. O Biome não depende dessa API. Usamos as regras recomendadas, o domínio `react` no frontend (regras de hooks) e `noRestrictedImports` para a regra do `CLAUDE.md`: `services/*/src/instrumentation.ts` e `packages/otel-common/src/index.ts` não podem importar `fastify`, `pino` nem `@proto/otel-common/logger`. A regra `useLiteralKeys` foi desligada, porque `process.env['X']` é a convenção do código. |
+| **Biome** 2.6 (`biome.json`) | Lint (`npm run lint`) | O typescript-eslint **não roda com o TypeScript 7** do projeto: a versão 8.74 declara `typescript >=4.8.4 <6.1.0` como dependência *peer* e, forçada, recusa executar ("typescript-eslint does not support TS 7.0"). O TypeScript 7 é o compilador nativo e não expõe mais a API JavaScript de que o typescript-eslint depende. O Biome não depende dessa API. Usamos as regras recomendadas, o domínio `react` no frontend (regras de hooks) e `noRestrictedImports` para a regra do projeto: `services/*/src/instrumentation.ts` e `packages/otel-common/src/index.ts` não podem importar `fastify`, `pino` nem `@proto/otel-common/logger`. A regra `useLiteralKeys` foi desligada, porque `process.env['X']` é a convenção do código. |
 | **Vitest** 5 + `@vitest/coverage-v8` (`vitest.config.ts`) | Testes unitários (`npm test`, `npm run test:coverage`) e e2e (`npm run test:e2e`) | Dois projetos: `unit` (`**/*.test.ts` ao lado do código, `pool: 'forks'`, um processo por arquivo) e `e2e` (`tests/e2e/**`, só via `test:e2e`, um arquivo por vez). Cobertura em `coverage/`, com relatórios `text` e `lcov` |
 | `tsconfig.test.json` | Verificação de tipos dos testes | Os testes ficam fora do `tsconfig` de cada pacote (não vão para `dist`), mas o `npm run typecheck` também os verifica |
 | `sonar-project.properties` | Escopo do Sonar | O escopo "a partir do PR #1" da seção 1.6 do PLANO.md |
@@ -144,7 +144,7 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 - `agent_error` → 502 FAILED com `creditsConsumed` 0;
 - `agentType` desconhecido → 400 com o corpo exato `{ error: "Unknown agentType 'poet'", traceId }`;
 - histórico em `GET /api/jobs` na ordem em que os jobs rodaram (o 400 não entra, comportamento do TD-12);
-- **telemetria** (regra de verificação do `CLAUDE.md`): pelo proxy de datasources do Grafana (UIDs do Tempo e do Loki descobertos em `/api/datasources`), com até 60 s de espera:
+- **telemetria** (regra de verificação do projeto): pelo proxy de datasources do Grafana (UIDs do Tempo e do Loki descobertos em `/api/datasources`), com até 60 s de espera:
   - o trace de um job `normal` tem spans de api-gateway, core-business, agent-adapter e external-provider;
   - o trace de um job `rate_limit` tem o evento `retrying_external_agent` em `call-external-agent`;
   - os logs do core-business no Loki para esse trace trazem `trace_id` e `span_id`.
@@ -165,7 +165,7 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 | Imagens sem arquivos de teste (`find /app -name '*.test.*'`) | ok | — |
 | `npm run deploy -- 1.0.1` (imagens publicadas, sem build) + `npm run test:e2e` | ok: as imagens locais foram apagadas, o deploy baixou as quatro imagens `:1.0.1` do GHCR, os seis containers ficaram saudáveis e o e2e passou (11/11) | não realizado |
 
-**Limitação:** este passo **não foi testado no MacBook Neo**, o alvo obrigatório do `CLAUDE.md`. A arquitetura arm64 foi coberta só pelo runner `ubuntu-24.04-arm` do CI (stack compilada e e2e) e pelas imagens multi-arch publicadas. Esse runner não reproduz o limite de 8 GB nem a VM do Docker do Mac. O teste no Mac (`npm run stack:backend` + `npm run test:e2e` e `npm run deploy -- 1.0.1` + `npm run test:e2e`) continua necessário antes de considerar as mudanças de Docker e dependências validadas para o alvo.
+**Limitação:** este passo **não foi testado no MacBook Neo**, o alvo obrigatório do projeto. A arquitetura arm64 foi coberta só pelo runner `ubuntu-24.04-arm` do CI (stack compilada e e2e) e pelas imagens multi-arch publicadas. Esse runner não reproduz o limite de 8 GB nem a VM do Docker do Mac. O teste no Mac (`npm run stack:backend` + `npm run test:e2e` e `npm run deploy -- 1.0.1` + `npm run test:e2e`) continua necessário antes de considerar as mudanças de Docker e dependências validadas para o alvo.
 
 ## 11. Execuções da pipeline
 
@@ -175,7 +175,7 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 | [46748781041](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041/job/143005982477) | pull_request, commit `cd737a1` (demonstração: `external-provider` voltou para 1.0.0) | **`version-check` falhou**: "These services changed without a higher version: external-provider (1.0.0 -> 1.0.0)" |
 | [46749005228](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228/job/143006918669) | pull_request, commit `c6e7745` (1.0.1 restaurada) | **`version-check` passou**; quality, test, e2e amd64 e e2e arm64 passaram; `sonar` falhou no quality gate |
 
-**Quality gate do SonarQube Cloud neste PR:** nas primeiras execuções, o gate da organização ("Sonar way for Agentic AI") falhou só pela cobertura do código novo: **70,6%, abaixo de 80%**. As partes novas sem cobertura eram:
+**Quality gate do SonarQube Cloud neste PR:** nas primeiras execuções, o quality gate da organização falhou só pela cobertura do código novo: **70,6%, abaixo de 80%**. As partes novas sem cobertura eram:
 
 - o ramo do valor padrão em `process.env['PORT'] ?? '<porta>'` nos quatro serviços (4 condições): os testes sempre definem `PORT=0`, e cobrir o padrão exigiria abrir a porta real durante o teste;
 - a linha com `type="button"` no `App.tsx`: o frontend não tem testes.

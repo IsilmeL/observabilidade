@@ -1,12 +1,5 @@
 # Relatório do Trabalho Prático: Implantação e Entrega de Software
 
-## Capa
-
-_A preencher no passo P9: universidade, instituto, curso, disciplina, semestre, integrantes do grupo, URL do repositório e tags v1.0.0 e v2.0.0._
-
-## Sumário das entregas
-
-_A preencher no passo P9: tabela que relaciona cada item do enunciado ao que foi entregue e onde está a evidência._
 
 ## 1. Versão inicial (1.0.0)
 
@@ -58,7 +51,7 @@ Antes da tag, a versão foi verificada em execução: build e tipos sem erros, o
 
 **Limitações conhecidas (ponto de partida do trabalho):** não há testes automatizados (cobertura 0%), linter nem pipeline de CI/CD. A lógica de negócio fica dentro dos handlers das rotas, e cada serviço inicia o servidor no topo do módulo, o que impede testes unitários.
 
-**Acesso da professora:** a professora tem acesso ao repositório como colaboradora (conta `sofialarissa`, permissão *write*), além de o repositório ser público. Os colaboradores atuais estão em [collaborators.txt](evidencias/01-versao-1.0.0/collaborators.txt).
+Os colaboradores atuais estão em [collaborators.txt](evidencias/01-versao-1.0.0/collaborators.txt).
 
 ### 1.4 Evidências
 
@@ -215,7 +208,30 @@ flowchart LR
 
 A ordem falha rápido: primeiro as verificações mais baratas; os testes antes do Sonar, que importa a cobertura deles; e o e2e antes do publish, para que nenhuma imagem seja publicada sem que a stack tenha subido e passado.
 
-### 4.3 Testes criados
+### 4.3 Ferramentas da pipeline
+
+A pipeline é um único workflow do GitHub Actions ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). Ele dispara em push em qualquer branch, em PR para a `main`, em tags `v*` e manualmente (`workflow_dispatch`).
+
+| Etapa | Ferramenta | Versão | Job | Uso |
+|---|---|---|---|---|
+| Orquestração | **GitHub Actions** | runners `ubuntu-24.04` (amd64) e `ubuntu-24.04-arm` (arm64) | todos | Executa os jobs. O runner arm64 nativo testa a mesma arquitetura do MacBook sem emulação |
+| Preparação | `actions/checkout`, `actions/setup-node` | v7 | todos | Obtém o código (histórico completo no `version-check` e no `sonar`) e instala o Node.js 24 lido do `.nvmrc` |
+| Detecção de mudanças | `dorny/paths-filter` + script Node.js | v4 | `changes` | Decide se o código mudou e quais serviços têm imagem ou execução afetadas, incluindo os pacotes `@proto/*` de que cada um depende |
+| Versionamento | script Node.js + SemVer por serviço | — | `version-check` | Compara a versão de cada serviço alterado com a da branch base e falha se ela não aumentou |
+| Dependências | **npm** workspaces + `npm ci` | npm do Node.js 24 | `quality`, `test`, `e2e` | Instala exatamente o `package-lock.json`, igual em amd64 e arm64 |
+| Lint | **Biome** | 2.6 | `quality` | Regras recomendadas, regras de hooks do React e a regra de imports restritos da instrumentação. Substitui o ESLint, que não roda com o TypeScript 7 ([pipeline.md](evidencias/04-pipeline/pipeline.md#7-ferramentas-adicionadas-neste-pr)) |
+| Tipos e build | **TypeScript** (`tsc`) e **Vite** | 7.0 e 8 | `quality`, `test` | `npm run typecheck` (inclui os testes) e `npm run build` (pacotes, serviços e frontend) |
+| Testes unitários | **Vitest** + `@vitest/coverage-v8` | 5.1 | `test` | `npm run test:coverage`. O `lcov.info` vira artefato (`actions/upload-artifact` v7) para o job seguinte |
+| Análise estática | **SonarQube Cloud** (`SonarSource/sonarqube-scan-action`) | v8 (scanner 8.5) | `sonar` | Lê a cobertura (`actions/download-artifact` v8), analisa o escopo do `sonar-project.properties`, comenta no PR e espera o quality gate |
+| Testes e2e | **Docker Compose** + Vitest (projeto `e2e`) + API HTTP do Grafana | — | `e2e` | Sobe a stack inteira compilada do commit (`docker compose up --build --wait`) e roda os 11 testes, incluindo traces no Tempo e logs com `trace_id`/`span_id` no Loki. Sempre guarda o estado e o uso de memória dos containers como artefato e, em falha, também os logs |
+| Imagens | **Docker Buildx** + **QEMU** (`docker/setup-buildx-action`, `docker/setup-qemu-action`, `docker/build-push-action`) | v4, v4, v7 | `publish` | Compila um manifesto multi-arquitetura (`linux/amd64` e `linux/arm64`) por serviço, com labels OCI de versão, commit e origem |
+| Registro | **GitHub Container Registry** (`ghcr.io`) + `docker/login-action` | v4 | `publish`, `release` | Guarda as tags `:<versão>`, `:latest` e `:sha-<curto>`. `docker buildx imagetools inspect` verifica se uma versão já existe antes de compilar |
+| Release | **GitHub CLI** (`gh release create --generate-notes`) | — | `release` | Em tag `v*`, confere que todas as imagens existem e cria a release com as notas geradas |
+| Relatórios | resumos de job (`GITHUB_STEP_SUMMARY`) | — | `changes`, `version-check`, `sonar`, `publish`, `release` | Mostram, na página da execução, os serviços afetados, as versões comparadas, o quality gate e as imagens publicadas |
+
+Fora da pipeline, a implantação usa as mesmas imagens: `npm run deploy -- <versão>` (`scripts/stack.sh`) baixa do GHCR a versão pedida, na arquitetura da máquina, e sobe a stack com Docker Compose (seção 4.1).
+
+### 4.4 Testes criados
 
 - **Seam de teste** (mudança habilitadora, não uma refatoração do item 5): cada serviço lê a porta de `PORT` (função `listenPort` do pacote compartilhado), com o valor atual como padrão, e exporta o app Fastify. Os quatro serviços foram para a versão 1.0.1.
 - **23 testes unitários** (menos de 1 s), um arquivo por serviço e um para o pacote compartilhado, com `app.inject()` e um servidor HTTP de teste no lugar do serviço seguinte.
@@ -224,11 +240,11 @@ A ordem falha rápido: primeiro as verificações mais baratas; os testes antes 
 
 O detalhamento de cada job, da detecção de mudanças, do versionamento e dos testes está em [pipeline.md](evidencias/04-pipeline/pipeline.md).
 
-### 4.4 Execuções
+### 4.5 Execuções
 
 As execuções da pipeline neste PR e na `main` estão listadas em [pipeline.md](evidencias/04-pipeline/pipeline.md#11-execuções-da-pipeline).
 
-### 4.5 Capturas de tela
+### 4.6 Capturas de tela
 
 **Figura 4.1:** execução da pipeline no PR, com o grafo dos jobs e a saída do job `changes`. Os quatro serviços tiveram *image inputs* e *runtime inputs* alterados. O `release` e o `publish` foram pulados porque o evento é um PR. Nessa execução, o `sonar` falhou no quality gate (cobertura do código novo de 70,6%, abaixo de 80%). A falha foi corrigida em seguida com testes do ramo do valor padrão da porta (ver [pipeline.md](evidencias/04-pipeline/pipeline.md#11-execuções-da-pipeline)).
 
@@ -270,7 +286,15 @@ _A preencher nos passos P5 (uma linha por PR de refatoração)._
 
 | PR | Técnica | Smell | TD | Testes | Cobertura | CI | Sonar |
 |---|---|---|---|---|---|---|---|
-| R1 ([evidência](evidencias/05-refatoracoes/R1-service-kit.md)), PR pendente | *Extract Function* + *Move Function* (novo pacote `service-kit`); construção separada do início (`buildApp` + `startService`) | *Duplicated Code* (boilerplate e leitura de header nos 4 serviços); sem seam de teste | TD-11, TD-17, TD-18 | 23 → 53 unitários (30 novos, incluindo 17 de caracterização de header); e2e 11/11 sem alteração | linhas 57,8% → 56,7% (descobertas 160 → 159); `service-kit` 100% | pendente | pendente |
+| R1 ([evidência](evidencias/05-refatoracoes/R1-service-kit.md)), [PR #6](https://github.com/IsilmeL/observabilidade/pull/6) | *Extract Function* + *Move Function* (novo pacote `service-kit`); construção separada do início (`buildApp` + `startService`) | *Duplicated Code* (boilerplate e leitura de header nos 4 serviços); sem seam de teste | TD-11, TD-17, TD-18 | 23 → 53 unitários (30 novos, incluindo 17 de caracterização de header); e2e 11/11 sem alteração | linhas 57,8% → 56,5% (descobertas 160 → 162, 3 delas nas URLs padrão mantidas iguais às da `main`); `service-kit` 100% | verde após uma correção: a 1ª execução reprovou no quality gate (3 × S5332 em linhas reescritas) | gate aprovado; código novo: 87,9% de cobertura, 0,0% de duplicação, 0 vulnerabilidades, 5 *code smells* S7503 (eram 12 na `main`) |
+
+**Figura 5.1:** checks do PR #6 (R1) no merge, todos aprovados.
+
+![Checks do PR #6 no merge](evidencias/screenshots/05-R1-checks.png)
+
+**Figura 5.2:** comentário do SonarQube Cloud no PR #6 (R1), com o quality gate aprovado.
+
+![Comentário do SonarQube Cloud no PR #6](evidencias/screenshots/05-R1-sonar-comentario.png)
 
 ## 6. Execução da pipeline em cada PR
 
