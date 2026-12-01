@@ -10,8 +10,8 @@ Before you start, fill in these placeholders:
 | Placeholder | Value |
 |---|---|
 | `<PROFESSOR_GITHUB_USER>` | the professor's GitHub username |
-| `<SONAR_ORG>` | SonarQube Cloud organization key (section 2) |
-| `<SONAR_PROJECT_KEY>` | SonarQube Cloud project key, probably `IsilmeL_observabilidade` |
+| `<SONAR_ORG>` | `isilmel` |
+| `<SONAR_PROJECT_KEY>` | `IsilmeL_observabilidade` |
 | Pessoa A / B / C | the three group members |
 
 ---
@@ -22,14 +22,14 @@ Before you start, fill in these placeholders:
 
 **How the eight items fit together:**
 
-1. Commit the pending work, tag it **v1.0.0** and publish a release. This is the baseline everything else is compared against.
+1. Set every workspace's version to `1.0.0`, tag the repository **v1.0.0** and publish a release. This is the baseline everything else is compared against.
 2. Read the most critical flow (job orchestration and credits in `core-business`, plus the retry in `agent-adapter`) with **Stepwise Abstraction**. This finds design and test debt that a tool cannot see, recorded in a **technical debt register** (TD-01, TD-02…).
 3. Measure v1.0.0 with **SonarQube Cloud**: code smells, debt in minutes, ratings, duplication, complexity, coverage (0%).
-4. Build a **GitHub Actions** pipeline that runs on every commit: lint → typecheck → unit tests + coverage → Sonar → **bring the whole stack up** with Docker Compose on x86_64 and arm64 runners and run end-to-end tests (including a check that traces and logs reach Grafana) → publish multi-arch images to GHCR on `main`. The method is **Continuous Delivery**; section 3, P4 has the justification.
-5. Refactor in **small PRs, one Fowler technique each**. Every PR names its technique and the TD items it addresses, and adds unit tests through the seam it creates. The e2e suite from step 4 is the safety net that shows behavior was preserved.
+4. Build a **GitHub Actions** pipeline that runs on every commit and every PR. It first detects **which services changed** (section 1.8). If code changed: lint → typecheck → basic unit tests per service + coverage → Sonar (which reads the coverage) → **bring the whole stack up** with Docker Compose on x86_64 and arm64 runners and run end-to-end tests (including a check that traces and logs reach Grafana). On PRs, a **version check** fails if a service changed without a version bump. On `main`, every service whose **new version** has no image yet gets a multi-arch image published to GHCR (`:<version>`, `:latest`, `:sha-<short>`), and `scripts/stack.sh deploy` runs those images. The method is **Continuous Integration + Continuous Delivery driven by version bumps**; section 3, P4 has the justification.
+5. Refactor in **small PRs, one Fowler technique each**. Every PR names its technique and the TD items it addresses, adds unit tests through the seam it creates, and bumps the version of each service it touches (patch). The e2e suite from step 4 is the safety net that shows behavior was preserved.
 6. Item 6 happens automatically: the pipeline has a `pull_request` trigger, and branch protection requires it to pass. P6 only collects the evidence.
 7. Run Sonar again **with the same scope** and compare v1.0.0 with v2.0.0. Close the TD register.
-8. Tag **v2.0.0**. The pipeline publishes `:2.0.0` images and the release, and we deploy them on the MacBook (the production target).
+8. A release PR bumps every workspace to `2.0.0`; merging it publishes the `:2.0.0` images. Then tag **v2.0.0**: the pipeline checks the images exist and creates the release, and we deploy them on the MacBook (the production target) with `npm run deploy -- 2.0.0`.
 
 | Prompt | Assignment item | Needs | Suggested owner | Output |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Before you start, fill in these placeholders:
 | P5-R1 to R9 | 5. Refactoring (and 6) | PR #1 merged | A / B / C | one PR per refactoring |
 | P6 | 6. Pipeline on every PR | refactorings merged | anyone | execution table |
 | P7 | 7. Static analysis again | P6 | anyone | before/after comparison |
-| P8 | 8. Tag 2.0.0 | P7 | A | tag, release, images, deploy |
+| P8 | 8. Tag 2.0.0 | P7 | A | release PR, images, tag, release, deploy |
 | P9 | Deliverable | everything | all | `RELATORIO.md` + PDF |
 
 ```
@@ -93,7 +93,7 @@ P1 creates `RELATORIO.md` with every section heading already in place. Each prom
   3. O que mudou (antes → depois)
   4. Como o comportamento preservado foi verificado
   5. Testes adicionados e cobertura
-  6. Checklist do CLAUDE.md: `tsc --noEmit`, lint, testes, e2e com telemetria, testado no MacBook Neo (quando houver mudança de Docker ou dependências)
+  6. Checklist do CLAUDE.md: `tsc --noEmit`, lint, testes, e2e com telemetria, versão de cada serviço alterado incrementada (seção 1.8), testado no MacBook Neo (quando houver mudança de Docker ou dependências)
   7. Evidências: link da execução do CI e resultado do SonarQube Cloud no PR
 - **Claude never merges.** A person merges after taking the screenshots: *Squash and merge*, then delete the branch.
 - Spread PR authorship across the three members (each opens their PRs from their own account), so everyone's contribution shows on GitHub.
@@ -105,6 +105,7 @@ P1 creates `RELATORIO.md` with every section heading already in place. Each prom
 - Any change to code that creates spans, metrics or logs must be checked at runtime: traces cross the four services, and logs carry `trace_id` and `span_id`. The e2e suite from P4 automates this check.
 - Any change to Docker, Compose, dependencies or memory must be tested on the **MacBook Neo** with `npm run stack:backend` + `npm run test:e2e`. The PR must say where it was tested.
 - Do not pin `platform` in Compose or Dockerfiles. Install with `npm ci`, and never copy `node_modules` between machines.
+- Published images must be multi-arch (`linux/amd64` and `linux/arm64`), or they will not run on the MacBook.
 
 ### 1.5 Refactoring rules (apply to every P5 prompt)
 
@@ -113,13 +114,14 @@ P1 creates `RELATORIO.md` with every section heading already in place. Each prom
 3. Before touching code, make sure tests pin the behavior you are changing (characterization tests). Once the refactoring creates a seam, add unit tests through it.
 4. Name the technique as Fowler's catalog does (*Refactoring*, 2nd ed.), along with the smell it removes, and cite the TD IDs.
 5. Keep span names, span attributes, metric names and labels, and log messages identical, because the Grafana dashboards depend on them. The only exception is a rename the PR states explicitly, with the dashboards and docs updated in the same PR.
-6. Local gate before pushing: `npm ci` (if dependencies changed), `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`. If Docker files or dependencies changed, also run `npm run stack:backend` + `npm run test:e2e` on the Mac.
-7. Push, open the PR from the template with the label `refactoring`, and run `gh pr checks --watch`. Fix the code until every check passes. Then read SonarQube Cloud's comment on the PR and report its new issues, coverage and duplication on new code, and quality gate result.
-8. Commit the evidence **in the same PR**:
-   - `evidencias/05-refatoracoes/R<n>-<slug>.md` (pt-BR): technique, smell, TD items, short before/after excerpts, `git diff --stat main...HEAD`, tests added, coverage, CI run URL, Sonar result.
+6. Bump the **patch** version of every service whose image inputs the PR changes (section 1.8), for example `npm version patch --workspace=services/core-business --no-git-tag-version`. A refactoring changes no contract, so it is always a patch.
+7. Local gate before pushing: `npm ci` (if dependencies changed), `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`. If Docker files or dependencies changed, also run `npm run stack:backend` + `npm run test:e2e` on the Mac.
+8. Push, open the PR from the template with the label `refactoring`, and run `gh pr checks --watch`. Fix the code until every check passes. Then read SonarQube Cloud's comment on the PR and report its new issues, coverage and duplication on new code, and quality gate result.
+9. Commit the evidence **in the same PR**:
+   - `evidencias/05-refatoracoes/R<n>-<slug>.md` (pt-BR): technique, smell, TD items, short before/after excerpts, `git diff --stat main...HEAD`, tests added, coverage, the versions bumped, CI run URL, Sonar result.
    - Update the item's status and PR link in `divida-tecnica.md`.
    - Add a row to the table in RELATORIO.md section 5.
-9. Stop when the PR is green and tell the person what to screenshot. Do not merge.
+10. Stop when the PR is green and tell the person what to screenshot. Do not merge. After the merge, the pipeline on `main` publishes the bumped services' images; the person screenshots that run too.
 
 ### 1.6 SonarQube Cloud scope (identical in P3 and P7)
 
@@ -128,8 +130,8 @@ A fair comparison needs the same scope both times. The only additions after the 
 ```properties
 # Baseline (P3): passed with -D on the command line, no file in the repository
 sonar.host.url=https://sonarcloud.io
-sonar.organization=<SONAR_ORG>
-sonar.projectKey=<SONAR_PROJECT_KEY>
+sonar.organization=isilmel
+sonar.projectKey=IsilmeL_observabilidade
 sonar.projectName=observabilidade
 sonar.projectVersion=1.0.0
 sonar.sources=packages,services
@@ -151,6 +153,33 @@ With the new code definition set to **Previous version**, every analysis after t
 - Prompts load the token with `set -a; . ./.env; set +a` in the same command that uses it, and never print it. Never paste it into the chat.
 - The pipeline reads it from the repository secret `SONAR_TOKEN` (section 2).
 
+### 1.8 Versions, change detection and images
+
+**Two kinds of version.**
+- The **project version** is the git tag (`v1.0.0`, `v2.0.0`), which is what the assignment asks for.
+- Each **workspace** (`services/*`, `packages/*`) has its own SemVer in its `package.json`. P1 sets them all to `1.0.0`. A service's image is tagged with that service's version.
+
+**What counts as a change to a service.** The pipeline uses two path filters per backend service (`dorny/paths-filter`):
+
+| Filter | Paths | What it triggers |
+|---|---|---|
+| image inputs | `services/<svc>/**` except tests, every `packages/*` the service depends on, `package.json`, `package-lock.json`, `tsconfig.base.json` | version check, image publish |
+| runtime inputs | image inputs + `docker-compose.yml`, `infra/**`, `tests/e2e/**` | e2e on both architectures |
+
+`code` is true when any service, package, test, lint/test config, root manifest or the workflow itself changed. It gates lint, typecheck, unit tests and Sonar. The frontend has no image: it only takes part in the `code` filter.
+
+**Rules.**
+- A PR that changes a backend service's image inputs must bump that service's version: patch for refactorings and fixes, minor for new behavior, major for a breaking change. The `version-check` job fails the PR otherwise. It compares each changed service's `package.json` version with the one on the base branch.
+- Changes that touch no image inputs (docs, compose, dashboards) need no bump.
+- A docs-only PR still runs the workflow; the code jobs report *skipped*, which GitHub counts as passing for required checks.
+
+**Publishing (main only).** For each backend service, the `publish` job checks whether `ghcr.io/isilmel/observabilidade-<svc>:<version>` already exists (`docker buildx imagetools inspect`). If it does not, it builds for `linux/amd64,linux/arm64` and pushes `:<version>`, `:latest` and `:sha-<short>`. Checking the registry instead of diffing commits keeps the job idempotent: re-runs and squash merges publish nothing twice, and `:latest` only ever moves on `main`.
+
+**Running a version.** `docker-compose.yml` names each Node service's image as `ghcr.io/isilmel/observabilidade-<svc>:${<SVC>_VERSION:-${APP_VERSION:-latest}}` (for example `CORE_BUSINESS_VERSION`) and keeps `build:`, so:
+- `scripts/stack.sh up` still builds from the local source (development);
+- `scripts/stack.sh deploy [version]` pulls the published images and starts them with `--no-build`. With no argument it runs `latest`; `deploy 2.0.0` runs that version of every service; a single service can be pinned with its own variable. `npm run deploy` wraps it.
+CI never edits or commits `stack.sh`: the version is chosen when the script runs.
+
 ---
 
 ## 2. Steps only a person can do
@@ -160,7 +189,7 @@ With the new code definition set to **Previous version**, every analysis after t
 | Before P1 | Confirm the professor's GitHub username. Today the collaborators are `IsilmeL`, `isadoutor` and `sofialarissa`. The repository is public, so read access is already there, but an invite makes it explicit. |
 | Before P3 | **SonarQube Cloud setup:** (1) go to sonarcloud.io and log in with GitHub as `IsilmeL`; (2) create an organization by importing from GitHub, install the SonarQube Cloud app for the repository, and choose the Free plan; (3) Analyze new project → `observabilidade`, with new code set to **Previous version**; (4) in the project, Administration → Analysis Method: **turn off Automatic Analysis**, because we use CI-based analysis to import coverage; (5) My Account → Security: generate a token and write `SONAR_TOKEN=<token>` into `.env`; (6) run `gh secret set SONAR_TOKEN` in a terminal and paste the token at its prompt; (7) copy the organization and project keys into the placeholders at the top of this file. |
 | After PR #1 merges | Approve branch protection on `main` (P4 asks first). |
-| After the first pipeline run on `main` | GitHub → Packages: change each `observabilidade-*` package's visibility to **Public** so `npm run deploy` works without `docker login`. Alternatively, log in with `docker login ghcr.io`. |
+| After the first pipeline run on `main` | GitHub → Packages: change each `observabilidade-*` package's visibility to **Public** so `npm run deploy` (`scripts/stack.sh deploy`) works without `docker login`. Alternatively, log in with `docker login ghcr.io`. |
 | Throughout | Take the screenshots in section 4 **before** merging each PR. Merge PRs yourselves. Read and edit the generated text, since you will be presenting it. |
 
 ---
@@ -172,9 +201,10 @@ With the new code definition set to **Previous version**, every analysis after t
 ```text
 Read CLAUDE.md and docs/trabalho-pratico/PLANO.md (sections 1 and 2), then do item 1 of the course assignment: freeze the current prototype as version 1.0.0.
 
-1. Run git status and git diff. The pending changes (CLAUDE.md, README.md, RUNBOOK.md, docker-compose.yml, infra/otel-collector-config.yaml, package.json, scripts/stack.sh, .claude/skills/stack/) belong to the first version. Summarize them for me in one paragraph. Leave docs/trabalho-pratico/ out of this commit. Make sure nothing secret is staged (.env, .claude/settings.local.json).
-2. Check that this version works before freezing it: npm ci, npm run typecheck, npm run build, then npm run stack:backend. Submit one job per scenario (normal, rate_limit, timeout, agent_error) to http://localhost:3001/api/jobs with x-api-key: dev-key. Using Grafana's HTTP API on :3000, confirm that a normal job's trace has spans from api-gateway, core-business, agent-adapter and external-provider, and that core-business logs for that trace carry trace_id and span_id. If anything fails, stop and tell me.
-3. Commit the pending changes in one commit and push main.
+1. Run git status and git diff. Any pending change outside docs/trabalho-pratico/ belongs to the first version: summarize it for me in one paragraph. Leave docs/trabalho-pratico/ out of this commit. Make sure nothing secret is staged (.env, .claude/settings.local.json).
+2. Set every workspace's version to 1.0.0 (PLANO.md section 1.8): npm version 1.0.0 --workspaces --no-git-tag-version, and check that package-lock.json changed only in those version fields.
+3. Check that this version works before freezing it: npm ci, npm run typecheck, npm run build, then npm run stack:backend. Submit one job per scenario (normal, rate_limit, timeout, agent_error) to http://localhost:3001/api/jobs with x-api-key: dev-key. Using Grafana's HTTP API on :3000, confirm that a normal job's trace has spans from api-gateway, core-business, agent-adapter and external-provider, and that core-business logs for that trace carry trace_id and span_id. If anything fails, stop and tell me.
+   Then commit the pending changes and the version bump as "Release 1.0.0" and push main.
 4. Create the annotated tag v1.0.0 with the message "Versão 1.0.0 — protótipo inicial (baseline do trabalho prático)" and push it. Create the GitHub Release v1.0.0 with gh release create. Write its notes in pt-BR, covering what the version contains (architecture, services, dashboards) and its known limitations (no tests, no linter, no CI).
 5. List collaborators with gh api repos/IsilmeL/observabilidade/collaborators. If <PROFESSOR_GITHUB_USER> is not listed, ask me before inviting them with read (pull) permission.
 6. Create docs/trabalho-pratico/RELATORIO.md (pt-BR) with this skeleton, each section holding a placeholder line: Capa; Sumário das entregas; 1. Versão inicial (1.0.0); 2. Leitura de código; 3. Análise estática inicial; 4. Pipeline de CI/CD; 5. Refatorações (with an empty table: PR | Técnica | Smell | TD | Testes | Cobertura | CI | Sonar); 6. Execução da pipeline em cada PR; 7. Análise estática final e evolução; 8. Versão 2.0.0; 9. Conclusão. Fill in section 1: what the system is (summarize the README), its architecture, links to the tag and release, and placeholders for this step's screenshots (PLANO.md section 4).
@@ -182,7 +212,7 @@ Read CLAUDE.md and docs/trabalho-pratico/PLANO.md (sections 1 and 2), then do it
    - git-show-v1.0.0.txt (output of git show --stat v1.0.0)
    - release.json (output of gh release view v1.0.0 --json)
    - collaborators.txt
-   - verificacao-execucao.md with step 2's commands, status codes, spans per service and one sample log line showing trace_id and span_id
+   - verificacao-execucao.md with step 3's commands, status codes, spans per service and one sample log line showing trace_id and span_id
 8. Commit docs/trabalho-pratico/ (PLANO.md, RELATORIO.md, evidencias/) as "Add course project plan and v1.0.0 evidence" and push main, so my teammates can pull the plan.
 ```
 
@@ -225,7 +255,7 @@ Work on the branch docs/leitura-de-codigo, commit, push, and open a PR titled "d
 ### P3 · Item 3: baseline static analysis (SonarQube Cloud)
 
 ```text
-Read CLAUDE.md and docs/trabalho-pratico/PLANO.md sections 1, 1.6 and 1.7, then do item 3 of the assignment: analyze v1.0.0 with SonarQube Cloud and identify its code smells and technical debt. The project already exists in SonarQube Cloud (organization <SONAR_ORG>, key <SONAR_PROJECT_KEY>, Automatic Analysis turned off). The token is in .env: load it as PLANO.md section 1.7 describes and never print it.
+Read CLAUDE.md and docs/trabalho-pratico/PLANO.md sections 1, 1.6 and 1.7, then do item 3 of the assignment: analyze v1.0.0 with SonarQube Cloud and identify its code smells and technical debt. The project already exists in SonarQube Cloud (organization isilmel, key IsilmeL_observabilidade, Automatic Analysis turned off). The token is in .env: load it as PLANO.md section 1.7 describes and never print it.
 
 1. Run git describe --exact-match to confirm that the analyzed code is exactly v1.0.0. If main has moved on, create a git worktree of v1.0.0 in the scratchpad directory and analyze it there. Add no files to the repository for the analysis itself.
 2. Run the official scanner, npx @sonar/scan, passing every baseline property from PLANO.md section 1.6 with -D. Save the exact command to the evidence folder, with the token replaced by $SONAR_TOKEN.
@@ -253,20 +283,31 @@ Work on the branch docs/analise-estatica-inicial, commit, push and open a PR. If
 ### P4 · Item 4: CI/CD pipeline (PR #1)
 
 ```text
-Read CLAUDE.md and docs/trabalho-pratico/PLANO.md sections 1, 1.6 and 1.7, then do item 4 of the assignment: a GitHub Actions CI/CD pipeline that runs on every commit and every pull request, runs the tests, and brings the application up. Work on the branch ci/pipeline. This becomes PR #1.
+Read CLAUDE.md and docs/trabalho-pratico/PLANO.md sections 1, 1.6, 1.7 and 1.8, then do item 4 of the assignment: a GitHub Actions CI/CD pipeline that runs on every commit and every pull request, runs the tests, and brings the application up. Work on the branch ci/pipeline. This becomes PR #1.
 
-Context: v1.0.0 has no linter, no tests and no CI. Unit tests are hard to write before refactoring, because every service builds its Fastify app and calls listen() at module top level. So the first safety net is black-box end-to-end tests against the full Docker Compose stack. Unit tests arrive with the refactoring PRs.
+Context: v1.0.0 has no linter, no tests and no CI. Every service builds its Fastify app and calls listen() on a hard-coded port at module top level, so nothing can be tested in-process. This PR adds one minimal test seam (step B) so each service gets basic unit tests now; the real decomposition happens in the refactoring PRs.
 
 A. Tooling: root devDependencies, one config file each, and scripts in the root package.json.
 - Lint: an ESLint flat config with typescript-eslint (recommended) and eslint-plugin-react-hooks for the frontend. First check that typescript-eslint runs with this repository's TypeScript 7. If it does not, use Biome instead and explain why. The lint gate must pass on the current code: fix trivial findings, but don't refactor; record anything bigger as a finding. Add a restricted-imports rule so that services/*/src/instrumentation.ts and packages/otel-common/src/index.ts cannot import fastify, pino or @proto/otel-common/logger (a CLAUDE.md rule).
 - Tests: Vitest with @vitest/coverage-v8 at the root, with lcov and text reporters writing to coverage/. Two projects:
-  - unit: **/*.test.ts files next to the source;
+  - unit: **/*.test.ts files next to the source (pool forks, so each service's module state is isolated per file);
   - e2e: tests/e2e/**/*.test.ts, run only by npm run test:e2e, with base URLs read from environment variables that default to localhost.
-  Make sure test files are neither compiled into dist nor copied into Docker images. If a pure function can be tested without changing production code, add a unit test for it now. Otherwise set passWithNoTests explicitly and say that unit tests start in R1.
-- Scripts: lint, typecheck (already exists), test, test:coverage, test:e2e, build (already exists).
+  Make sure test files are neither compiled into dist nor copied into Docker images (tsconfig exclude and **/*.test.ts in .dockerignore).
+- Scripts: lint, typecheck (already exists), test, test:coverage, test:e2e, build (already exists), deploy (step E).
 - sonar-project.properties with exactly the "from PR #1 on" scope in PLANO.md section 1.6.
 
-B. E2E characterization tests in tests/e2e/. They run against the live stack and pin today's behavior:
+B. Basic unit tests for each backend service.
+- Enabling change (a test seam, not one of item 5's refactorings; say so in the PR): in each service's src/index.ts, read the port from process.env.PORT with today's value as the default, and export the Fastify instance (export const app). Production behavior is unchanged: same port, same startup, instrumentation still loaded with --import.
+- In each service, a src/index.test.ts that sets PORT=0 and the downstream URL env var to a stub HTTP server started in the test (node:http, no new dependency), then dynamically imports ./index.js and drives it with app.inject(). Close the app and the stub after the suite. Cover at least:
+  - every service: GET /health;
+  - api-gateway: 401 without x-api-key, a proxied request reaching the stub, 429 after the limit;
+  - core-business: 400 for an unknown agentType, 201 with the credit math for a stub adapter response, 502 when the stub returns an error;
+  - agent-adapter: 200 when the stub provider succeeds, a retry when it returns 429 and then 200, 400 for an invalid body;
+  - external-provider: the normal and agent_error scenarios (assert shape and status, not random values).
+  Keep the suites fast: no test may wait on a real timeout. If a case needs one, leave it to e2e and say so.
+- Bump each backend service to 1.0.1 (PLANO.md section 1.8), because their image inputs changed.
+
+C. E2E characterization tests in tests/e2e/. They run against the live stack and pin today's behavior:
 - Gateway: 401 without x-api-key. Reset credits (POST /api/credits/reset) before the suite so tests don't depend on order.
 - normal → 201 COMPLETED, creditsConsumed > 0, and the balance drops by creditsConsumed.
 - rate_limit → 201 COMPLETED.
@@ -280,39 +321,39 @@ B. E2E characterization tests in tests/e2e/. They run against the live stack and
   - core-business's Loki logs for that trace carry trace_id and span_id. RUNBOOK.md section 6 has the label names already in use.
 Run the suite locally against npm run stack:backend before pushing.
 
-C. Workflow file .github/workflows/ci.yml
+D. Workflow file .github/workflows/ci.yml
 - Triggers: push to any branch, push of v* tags, pull_request to main, workflow_dispatch.
 - Add a concurrency group per ref that cancels runs in progress, except on main and tags. Give each job the minimum permissions it needs.
 - Jobs, in this order, cheapest checks first so the pipeline fails fast:
-  1. quality: checkout; setup-node with node-version-file .nvmrc and the npm cache; npm ci; npm run lint; npm run typecheck.
-  2. test (needs quality): npm ci, npm run build, npm run test:coverage. Upload coverage/ as an artifact.
-  3. sonar (needs test): checkout with fetch-depth 0, download the coverage artifact, run SonarSource/sonarqube-scan-action (latest major) with secrets.SONAR_TOKEN. Wait for the quality gate and show its status, but don't make this job a required check.
-  4. e2e, the ephemeral deployment (needs test): a matrix on runs-on [ubuntu-24.04, ubuntu-24.04-arm], so both target architectures are brought up on every commit (CLAUDE.md portability rules). Steps: docker compose up -d --build --wait, wait for Grafana's /api/health, npm ci, npm run test:e2e. Always upload docker compose ps and docker stats --no-stream as artifacts, plus docker compose logs when the job fails. Always finish with docker compose down -v.
-  5. publish, the continuous delivery step (needs e2e and sonar; runs only on push to main and on v* tags):
-     - QEMU and Buildx; log in to ghcr.io with GITHUB_TOKEN (packages: write);
-     - a matrix over the four Node services;
-     - docker/metadata-action tags: sha-<short>; latest on main; 1.2.3 on a v1.2.3 tag;
-     - docker/build-push-action with platforms linux/amd64,linux/arm64 and the GitHub Actions cache;
-     - image names: ghcr.io/isilmel/observabilidade-<service>.
-  6. release (needs publish; only on v* tags): gh release create --generate-notes, unless the release already exists.
+  1. changes: dorny/paths-filter with the filters in PLANO.md section 1.8. Outputs: code (bool), a JSON list of services whose image inputs changed, and a JSON list of services whose runtime inputs changed. On workflow_dispatch and v* tags, treat everything as changed.
+  2. version-check (needs changes; pull_request only; runs when the image-inputs list is not empty): for each listed service, compare the version in its package.json with the one on the PR's base (git show origin/<base>:services/<svc>/package.json). Fail with a clear message naming every service that changed without a higher SemVer version.
+  3. quality (needs changes; if code): checkout; setup-node with node-version-file .nvmrc and the npm cache; npm ci; npm run lint; npm run typecheck.
+  4. test (needs quality): npm ci, npm run build, npm run test:coverage. Upload coverage/ as an artifact. Tests run before Sonar because Sonar does not run tests: it reads coverage/lcov.info.
+  5. sonar (needs test): checkout with fetch-depth 0, download the coverage artifact, run SonarSource/sonarqube-scan-action (latest major) with secrets.SONAR_TOKEN on the whole repository (one project, the same scope as P3 and P7). Wait for the quality gate and show its status, but don't make this job a required check.
+  6. e2e, the ephemeral deployment (needs test; runs when the runtime-inputs list is not empty): a matrix on runs-on [ubuntu-24.04, ubuntu-24.04-arm], so both target architectures are brought up (CLAUDE.md portability rules). Always bring up the whole stack, not just the changed services, because the e2e flow crosses all four. Steps: docker compose up -d --build --wait, wait for Grafana's /api/health, npm ci, npm run test:e2e. Always upload docker compose ps and docker stats --no-stream as artifacts, plus docker compose logs when the job fails. Always finish with docker compose down -v.
+  7. publish, the continuous delivery step (needs test and e2e, and runs even if e2e was skipped but never if it failed; only on push to main): a matrix over the four Node services. For each one, read its version from package.json and skip if ghcr.io/isilmel/observabilidade-<svc>:<version> already exists (docker buildx imagetools inspect after logging in). Otherwise: QEMU and Buildx; log in to ghcr.io with GITHUB_TOKEN (packages: write); docker/build-push-action with platforms linux/amd64,linux/arm64, the GitHub Actions cache, and tags :<version>, :latest and :sha-<short>; OCI labels for the source, the revision and the version. Write a job summary table: service, version, published or already present.
+  8. release (only on v* tags; needs changes): check that every backend service's current version has an image in GHCR, then gh release create --generate-notes, unless the release already exists.
 - Pin no platform in Dockerfiles or Compose. The platforms list in build-push-action is the set of build targets, not a pin.
+- Skipped jobs count as passing for required checks; make sure a skipped quality never lets a failed one through (needs + if: always() with explicit result checks where a job follows a conditional one).
 
-D. Deployment target (delivery, then a manual deploy):
-- In docker-compose.yml, add image: ghcr.io/isilmel/observabilidade-<service>:${APP_VERSION:-latest} to the four Node services, and keep build: so npm run stack still builds locally.
-- Add scripts/deploy.sh <version>, portable bash for macOS and Linux, which pulls those images and runs docker compose up -d --no-build. Expose it as npm run deploy.
-- This is a Docker change: test npm run stack:backend on this Mac now, and the deploy itself once images exist (P8).
+E. Running published images (delivery, then a manual deploy):
+- In docker-compose.yml, add image: ghcr.io/isilmel/observabilidade-<svc>:${<SVC>_VERSION:-${APP_VERSION:-latest}} to the four Node services (API_GATEWAY_VERSION, CORE_BUSINESS_VERSION, AGENT_ADAPTER_VERSION, EXTERNAL_PROVIDER_VERSION), and keep build: so npm run stack still builds locally.
+- Add a deploy [version] subcommand to scripts/stack.sh, portable to macOS and Linux and following the script's existing style: ensure_docker, then with APP_VERSION set to the argument (default latest) run docker compose pull for the four Node services, docker compose up -d --no-build --wait, the same health waits as up, and print the image and version each service is running. Update status to show the running image tags too. Add npm run deploy (bash scripts/stack.sh deploy), document it in RUNBOOK.md and in the .claude/skills/stack skill. CI never edits stack.sh.
+- This is a Docker change: test npm run stack:backend on the MacBook Neo now, and the deploy itself once images exist.
 
-E. Repository extras: .github/pull_request_template.md in pt-BR with the sections listed in PLANO.md section 1.3, and README badges for the CI workflow and the SonarQube Cloud quality gate.
+F. Repository extras: .github/pull_request_template.md in pt-BR with the sections listed in PLANO.md section 1.3, and README badges for the CI workflow and the SonarQube Cloud quality gate.
 
-F. Documentation (pt-BR): write docs/trabalho-pratico/evidencias/04-pipeline/pipeline.md. It explains:
-- each job and the order of its commands;
+G. Documentation (pt-BR): write docs/trabalho-pratico/evidencias/04-pipeline/pipeline.md. It explains:
+- each job and the order of its commands, and why that order: fail fast on the cheapest checks; tests before Sonar because Sonar imports their coverage; e2e before publish so no image is published unless the stack came up and passed;
+- the change detection and why the filters include the shared packages and root manifests (a change to otel-common or the lockfile changes every image);
+- the versioning rule and the version check, and why images are published only for new versions (traceable, immutable versions; latest as a moving pointer on main);
 - why npm ci (a reproducible install from the lockfile, done in each environment so native optional dependencies match the machine, as CLAUDE.md requires);
-- why the e2e job runs on both architectures;
+- why the e2e job runs on both architectures and why images are multi-arch;
 - the jobs as a Mermaid diagram;
-- the method we chose and why: Continuous Integration on every commit, and Continuous Delivery rather than Continuous Deployment. Every commit on main produces tested multi-arch images that are ready to deploy. The production target, though, is a personal 8 GB MacBook with no always-on server, so the deployment itself is a deliberate one-command step (npm run deploy <version>). Each commit is still deployed automatically to an ephemeral environment (the runner), where the e2e suite runs.
+- the method we chose and why: Continuous Integration on every commit and PR, and Continuous Delivery rather than Continuous Deployment. Every version bump merged to main produces tested multi-arch images that are ready to deploy. The production target, though, is a personal 8 GB MacBook with no always-on server, so the deployment itself is a deliberate one-command step (npm run deploy -- <version>). Each commit is still deployed automatically to an ephemeral environment (the runner), where the e2e suite runs.
 Then replace the placeholder in RELATORIO.md section "4. Pipeline de CI/CD".
 
-G. Verify locally: npm ci, lint, typecheck, test, build, then stack:backend + test:e2e on this Mac. Commit in logical commits and push (the push triggers the pipeline). Open the PR from the template and run gh pr checks --watch, fixing until the checks pass. Report what the first run showed and what I should screenshot. Do not merge. After I merge, offer to set branch protection on main via gh api: require a pull request plus the quality, test and both e2e checks, with enforce_admins false. Ask me before applying it.
+H. Verify locally: npm ci, lint, typecheck, test, build, then stack:backend + test:e2e on the MacBook Neo (if you are on WSL2, run them there too and say the Mac test is still pending). Commit in logical commits and push (the push triggers the pipeline). Open the PR from the template and run gh pr checks --watch, fixing until the checks pass. Also prove the version check works: temporarily revert one service's bump in a commit, show the job failing, then restore it, and save both run URLs as evidence. Report what the first run showed and what I should screenshot. Do not merge. After I merge, watch the run on main until publish finishes and list the images it pushed. Then offer to set branch protection on main via gh api: require a pull request plus the quality, test, version-check and both e2e checks, with enforce_admins false. Ask me before applying it.
 ```
 
 ### P5 · Item 5: refactoring PRs (the pipeline runs on each one, item 6)
@@ -350,9 +391,9 @@ Techniques: Extract Function + Move Function into a new workspace package, plus 
    - readHeader(request, name).
    It depends on fastify and @proto/otel-common. Extend PR #1's lint rule so instrumentation.ts cannot import it.
 2. The four services disagree on header parsing today: some take the first element of an array while others accept only plain strings, and some keep empty strings while others drop them. Write unit tests that document each service's current behavior first. Then choose one semantics that keeps the e2e suite passing, and explain the choice in the PR.
-3. In each service, move the routes into buildApp(deps) in src/app.ts. Make dependencies injectable where R2–R6 will need them (at least the downstream base URL). Leave index.ts as: build the app, then startService. Leave instrumentation.ts untouched, still loaded with --import.
-4. Update the root build order, the four Dockerfiles (service-kit is copied and built in the build stage and copied into the runtime stage), and anything else that lists workspace packages.
-5. Add unit tests through the new seam with app.inject(): /health in each service, 401 and 429 at the gateway, and the request-validation 400s.
+3. In each service, move the routes into buildApp(deps) in src/app.ts. Make dependencies injectable where R2–R6 will need them (at least the downstream base URL). Leave index.ts as: build the app, then startService. This replaces PR #1's temporary seam (export const app and the env-var-plus-dynamic-import tests). Leave instrumentation.ts untouched, still loaded with --import.
+4. Update the root build order, the four Dockerfiles (service-kit is copied and built in the build stage and copied into the runtime stage), the pipeline's path filters (service-kit is an image input of all four services), and anything else that lists workspace packages. Set service-kit's version to 1.0.0 and bump the four services' patch versions.
+5. Move PR #1's basic tests onto the new seam: build the app with buildApp(deps) and app.inject(), with no PORT env var or dynamic import. Keep every case they covered, and add the header-parsing tests from step 2.
 Because the Dockerfiles change, run stack:backend + test:e2e on this Mac before opening the PR.
 ```
 
@@ -450,7 +491,7 @@ Techniques:
 - Type SYSTEM_INSTRUCTIONS as Record<AgentType, string>, so adding an agent type without instructions fails to compile.
 - Replace Magic Literal for the header names.
 Keep the 400 response for an unknown agentType exactly as it is today (the e2e test pins it). If you move the check into the JSON-schema enum, keep the error body identical; otherwise keep the manual guard. Remove the "as AgentType" cast if the type narrowing allows it.
-The frontend must resolve the package in both npm run dev and its build, and the Dockerfiles must copy it. Test on this Mac with npm run stack, including the frontend.
+The frontend must resolve the package in both npm run dev and its build, the Dockerfiles must copy it, and the pipeline's path filters must list it as an image input of the three services. Set its version to 1.0.0. Test on this Mac with npm run stack, including the frontend.
 ```
 
 #### R8: one parameterized Dockerfile (optional)
@@ -485,8 +526,9 @@ Read docs/trabalho-pratico/PLANO.md section 1. Item 6 of the assignment asks for
    - the protection rule: gh api repos/IsilmeL/observabilidade/branches/main/protection.
    Save the raw JSON under docs/trabalho-pratico/evidencias/06-pipeline-nos-prs/raw/.
 2. Write evidencias/06-pipeline-nos-prs/execucoes.md (pt-BR):
-   - one row per PR: PR, técnica, autor, number of runs, whether a run failed and was then fixed, the result of each job (quality, test, sonar, e2e x64, e2e arm64), duration, link;
-   - totals: runs, success rate, mean duration, and the failures the pipeline caught (what each one was and how it was fixed);
+   - one row per PR: PR, técnica, autor, number of runs, whether a run failed and was then fixed, the services detected as changed, the versions bumped, the result of each job (version-check, quality, test, sonar, e2e x64, e2e arm64; "skipped" where change detection skipped it), duration, link;
+   - for each PR's merge to main: the publish run and the images it pushed (service:version), from gh run list --branch main --event push and that run's job summary;
+   - totals: runs, success rate, mean duration, and the failures the pipeline caught (what each one was and how it was fixed), including the version-check demonstration from PR #1;
    - flag any PR that has no pull_request run;
    - Mermaid charts of pipeline duration per PR and, if the Sonar comments on the PRs give it, coverage per PR.
 3. Replace the placeholder in RELATORIO.md section "6. Execução da pipeline em cada PR".
@@ -516,9 +558,10 @@ Read docs/trabalho-pratico/PLANO.md sections 1 and 1.6. Do item 7 of the assignm
 Read docs/trabalho-pratico/PLANO.md section 1. Do item 8 of the assignment: release 2.0.0.
 1. Check that every planned PR is merged, that P7's PR is merged, and that main is green. Show me the PRs merged since v1.0.0, then wait for my go-ahead.
 2. Explain in two sentences why this is a major release by SemVer: the deployment interface changed (images are published and deployed by version with npm run deploy); the build depends on new workspace packages; a span was renamed in R2. If you find nothing breaking, say so, and let me choose between 2.0.0 (the assignment's example) and 1.1.0.
-3. Create the annotated tag v2.0.0 on main's HEAD with the message "Versão 2.0.0 — após refatorações e pipeline de CI/CD" and push it. The pipeline publishes the 2.0.0 images and creates the GitHub Release: watch the run until it finishes. Then edit the release notes in pt-BR: a summary, the refactoring PRs with their techniques, the metric changes from P7, and how to deploy.
-4. Deploy on this MacBook, the production target, from the published images: npm run deploy 2.0.0. If the GHCR packages are private, tell me to make them public or to log in. Verify with npm run test:e2e against that deployment, and record docker stats to show memory stays within the limits.
-5. Save evidence to evidencias/08-versao-2.0.0/: the tag, release JSON, the publish run's URL, docker buildx imagetools inspect for each image (showing linux/amd64 and linux/arm64), the deploy log, the e2e output and docker stats. Replace the placeholder in RELATORIO.md section "8. Versão 2.0.0". Open this as a PR on the branch docs/versao-2.0.0. Do not merge.
+3. Release PR, branch release/2.0.0: set every workspace's version to 2.0.0 (npm version 2.0.0 --workspaces --no-git-tag-version) and open the PR "release: 2.0.0". The pipeline runs on it like any other PR. Stop for me to merge. After the merge, watch the run on main until publish pushes :2.0.0 (and moves :latest) for the four services.
+4. Create the annotated tag v2.0.0 on the merge commit with the message "Versão 2.0.0 — após refatorações e pipeline de CI/CD" and push it. The release job checks the 2.0.0 images exist and creates the GitHub Release: watch it until it finishes. Then edit the release notes in pt-BR: a summary, the refactoring PRs with their techniques, the service versions between 1.0.0 and 2.0.0, the metric changes from P7, and how to deploy.
+5. Deploy on the MacBook Neo, the production target, from the published images: npm run deploy -- 2.0.0. If the GHCR packages are private, tell me to make them public or to log in. Verify with npm run test:e2e against that deployment, run scripts/stack.sh status to show every service on 2.0.0, and record docker stats to show memory stays within the limits. If you are on WSL2, do this there and tell me the Mac deploy is still pending.
+6. Save evidence to evidencias/08-versao-2.0.0/: the tag, release JSON, the publish and release run URLs, docker buildx imagetools inspect for each image (showing linux/amd64 and linux/arm64), the deploy log, the status output, the e2e output and docker stats. Replace the placeholder in RELATORIO.md section "8. Versão 2.0.0". Open this as a PR on the branch docs/versao-2.0.0. Do not merge.
 ```
 
 ### P9 · The deliverable: assemble the report
@@ -546,11 +589,11 @@ Save the screenshots to `docs/trabalho-pratico/evidencias/screenshots/` with the
 |---|---|
 | `01-` | Repository home page with the tag; Releases page showing v1.0.0; Settings → Collaborators with the professor |
 | `03-` | Sonar Overview (Overall code) for v1.0.0; Issues filtered to code smells; Measures → Maintainability; Measures → Complexity by file |
-| `04-` | Actions: the graph of PR #1's run with every job; the e2e job log with the telemetry test passing on both architectures; Packages after the first run on `main` |
-| `05-R<n>-` | For each refactoring PR: the PR header (title, label); the Checks section, all green; Sonar's comment; the Files changed summary |
+| `04-` | Actions: the graph of PR #1's run with every job; the `changes` job output; the `version-check` job failing on the demo commit, then passing; the unit test and coverage output; the e2e job log with the telemetry test passing on both architectures; the `publish` job summary after the merge to `main`; Packages showing the `1.0.1` and `latest` tags |
+| `05-R<n>-` | For each refactoring PR: the PR header (title, label); the Checks section, all green; Sonar's comment; the Files changed summary (showing the version bump); the `publish` job summary on `main` after the merge |
 | `06-` | Actions filtered by event `pull_request`; Settings → Branches (the protection rule); a PR blocked by a failing check, if that ever happened (good evidence that the pipeline caught something) |
 | `07-` | Sonar Overview for v2.0.0, both Overall code and *New code since 1.0.0*; the Activity graph (code smells, debt, coverage over time) |
-| `08-` | Releases page showing v2.0.0; a package page showing the `2.0.0` tag with both architectures; the terminal running `npm run deploy 2.0.0` + e2e; a job's trace in Grafana on the 2.0.0 deployment |
+| `08-` | The release PR's checks; the `publish` run pushing `2.0.0`; Releases page showing v2.0.0; a package page showing the `2.0.0` tag with both architectures; the terminal running `npm run deploy -- 2.0.0`, `stack.sh status` and e2e; a job's trace in Grafana on the 2.0.0 deployment |
 
 ---
 
