@@ -1,0 +1,57 @@
+{
+    "paging": {
+        "pageIndex": 1,
+        "pageSize": 100,
+        "total": 3
+    },
+    "analyses": [
+        {
+            "key": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "date": "2026-12-01T20:55:36+0000",
+            "events": [
+                {
+                    "key": "AaIzZK9CYcUcygzWQW9a",
+                    "category": "VERSION",
+                    "name": "1.0.0"
+                },
+                {
+                    "key": "AaIzZK9AYcUcygzWQW9Z",
+                    "category": "QUALITY_PROFILE",
+                    "name": "Stop using 'Sonar way core' (ts)"
+                },
+                {
+                    "key": "AaIzZK9AYcUcygzWQW9Y",
+                    "category": "QUALITY_PROFILE",
+                    "name": "Use 'Sonar way extended' (ts)"
+                }
+            ],
+            "projectVersion": "1.0.0",
+            "manualNewCodePeriodBaseline": false,
+            "revision": "41903e51080c434661a762086486c372fdb87f84",
+            "relativePathFromScmRoot": "../../../../../../tmp/claude-1000/-home-isilme-Code-Observabilidade/48ec1188-04d8-4012-9bad-36a817a6c400/scratchpad/v1.0.0"
+        },
+        {
+            "key": "518e93a0-d6c3-4495-8209-0a047a86b1c2",
+            "date": "2026-12-01T20:47:39+0000",
+            "events": [],
+            "projectVersion": "1.0.0",
+            "manualNewCodePeriodBaseline": false,
+            "revision": "41903e51080c434661a762086486c372fdb87f84",
+            "relativePathFromScmRoot": "../../../../../../tmp/claude-1000/-home-isilme-Code-Observabilidade/48ec1188-04d8-4012-9bad-36a817a6c400/scratchpad/v1.0.0"
+        },
+        {
+            "key": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "date": "2026-12-01T20:18:41+0000",
+            "events": [
+                {
+                    "key": "AaIzQt6S-pNmnT5eKJ_q",
+                    "category": "VERSION",
+                    "name": "not provided"
+                }
+            ],
+            "projectVersion": "not provided",
+            "manualNewCodePeriodBaseline": false,
+            "revision": "3427b38b525e1570280d3b7822d4b041a9dcc943"
+        }
+    ]
+}

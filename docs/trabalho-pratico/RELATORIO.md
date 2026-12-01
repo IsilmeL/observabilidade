@@ -87,7 +87,46 @@ _A preencher no passo P2._
 
 ## 3. Análise estática inicial
 
-_A preencher no passo P3._
+### 3.1 Ferramenta e escopo
+
+Analisamos a v1.0.0 com o **SonarQube Cloud** (scanner oficial `@sonar/scan`). Escolhemos essa ferramenta porque ela é gratuita para repositórios públicos e aponta code smells com a dívida estimada em minutos. Ela também dá notas de manutenibilidade, confiabilidade e segurança, mede duplicação, complexidade e cobertura, guarda o histórico por versão (base da comparação do item 7) e comenta nos PRs.
+
+O código analisado é exatamente a tag `v1.0.0` (commit `41903e5`, confirmado com `git describe --exact-match`), em uma worktree fora do repositório. O escopo é `sonar.sources=packages,services`, excluindo `node_modules`, `dist`, `coverage`, testes e `*.tsbuildinfo`. Todas as propriedades foram passadas com `-D`, sem nenhum arquivo novo no repositório. O comando está em [comando-scanner.sh](evidencias/03-analise-estatica-inicial/comando-scanner.sh).
+
+O perfil padrão da organização ("Sonar way core") não inclui a regra de complexidade cognitiva e encontrou 0 code smells. Por isso, o projeto passou a usar o perfil nativo **"Sonar way extended"** para TypeScript e JavaScript. A análise oficial (`07e475dc…`, 01/12/2026) usa esse perfil, que deve ser mantido no item 7.
+
+### 3.2 Resultado
+
+| Métrica | v1.0.0 |
+|---|---|
+| Linhas de código / arquivos / funções | 1.220 / 27 / 68 |
+| Complexidade ciclomática / cognitiva | 164 / 107 |
+| Code smells | 14 |
+| Dívida técnica | 70 min (razão 0,2%, nota **A**) |
+| Bugs | 0 (nota **A**) |
+| Vulnerabilidades / hotspots | 11 / 0 (nota de segurança **C**) |
+| Duplicação | 0,0% |
+| Cobertura | **0,0%**, porque o projeto não tem testes |
+
+| Regra | Tipo | Qtde | Esforço | Classificação |
+|---|---|---|---|---|
+| S7503: função `async` sem `await` | Code smell | 10 | 50 min | 4 falsos positivos (hooks do Fastify) e 6 cosméticos, nas rotas copiadas nos quatro serviços |
+| S6772: espaçamento JSX implícito | Code smell | 4 | 20 min | Falso positivo: o espaçamento é feito pelo CSS |
+| S6505: `npm ci` sem `--ignore-scripts` | Vulnerabilidade | 8 | 240 min | Dívida real de segurança, baixa, repetida nos quatro Dockerfiles |
+| S5332: URL `http://` | Vulnerabilidade | 3 | 90 min | Intencional: rede interna do Compose, sem TLS |
+
+Os arquivos mais complexos são os pontos de entrada dos serviços, com toda a lógica nos handlers: `core-business` (cognitiva 25), `api-gateway` (19) e `agent-adapter` (17). No frontend, o `App.tsx` tem cognitiva 19 e ciclomática 45. O admin anônimo do Grafana, o socket do Docker no collector e o `Math.random()` do simulador são decisões intencionais do protótipo; os dois primeiros ficam fora do escopo analisado.
+
+**Leitura do resultado.** Pelas notas, a v1.0.0 é limpa, mas a ferramenta vê pouco da dívida real. O boilerplate copiado entre os serviços está em blocos menores que o mínimo do detector de duplicação, e a falta de testes e de pontos de extensão para eles não aparece como code smell. Essa dívida de projeto vem da leitura de código (seção 2). A análise completa, com os arquivos por complexidade e dívida, a classificação de cada achado e o mapeamento para o registro de dívida técnica, está em [resultado.md](evidencias/03-analise-estatica-inicial/resultado.md). Os dados brutos da Web API estão em [raw/](evidencias/03-analise-estatica-inicial/raw/).
+
+### 3.3 Capturas de tela
+
+| Arquivo | Conteúdo |
+|---|---|
+| `evidencias/screenshots/03-sonar-overview-v1.0.0.png` | Overview (Overall code) da v1.0.0 |
+| `evidencias/screenshots/03-sonar-issues-code-smells.png` | Issues filtradas por code smells |
+| `evidencias/screenshots/03-sonar-measures-manutenibilidade.png` | Measures → Maintainability |
+| `evidencias/screenshots/03-sonar-measures-complexidade.png` | Measures → Complexity, por arquivo |
 
 ## 4. Pipeline de CI/CD
 

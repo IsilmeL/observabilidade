@@ -1,0 +1,22 @@
+{
+    "task": {
+        "id": "AaIzZJXK0ZGK43Iq8zdM",
+        "type": "REPORT",
+        "componentId": "AaIzQk6YOP4aP714R_BN",
+        "componentKey": "IsilmeL_observabilidade",
+        "componentName": "observabilidade",
+        "componentQualifier": "TRK",
+        "analysisId": "07e475dc-dd32-4462-90a3-e09a84f36730",
+        "status": "SUCCESS",
+        "submittedAt": "2026-12-01T20:55:59+0000",
+        "submitterLogin": "IsilmeL-Pm6nc@github",
+        "startedAt": "2026-12-01T20:55:59+0000",
+        "executedAt": "2026-12-01T20:56:06+0000",
+        "executionTimeMs": 6776,
+        "logs": false,
+        "hasScannerContext": true,
+        "organization": "isilmel",
+        "warningCount": 0,
+        "warnings": []
+    }
+}

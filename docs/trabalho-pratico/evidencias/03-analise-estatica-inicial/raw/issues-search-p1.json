@@ -1,0 +1,1277 @@
+{
+    "total": 25,
+    "p": 1,
+    "ps": 500,
+    "paging": {
+        "pageIndex": 1,
+        "pageSize": 500,
+        "total": 25
+    },
+    "effortTotal": 400,
+    "debtTotal": 400,
+    "issues": [
+        {
+            "key": "AaIzQsn3-pNmnT5eKJ_X",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/agent-adapter/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 10,
+            "hash": "9825096c766d441fddb56207648242e7",
+            "textRange": {
+                "startLine": 10,
+                "endLine": 10,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn3-pNmnT5eKJ_Y",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/agent-adapter/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 23,
+            "hash": "28ed2dd35ea63baf0cb66241658d1dce",
+            "textRange": {
+                "startLine": 23,
+                "endLine": 23,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn1-pNmnT5eKJ_W",
+            "rule": "typescript:S5332",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/agent-adapter/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 7,
+            "hash": "4cc7ba02b2cd50064f51db4b399b8e37",
+            "textRange": {
+                "startLine": 7,
+                "endLine": 7,
+                "startOffset": 70,
+                "endOffset": 101
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Using http protocol is insecure. Use https instead.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cryptography",
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "COMPLETE",
+            "cleanCodeAttributeCategory": "INTENTIONAL",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "LOW"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJp7YcUcygzWQW9O",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/agent-adapter/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 52,
+            "hash": "006a38bfc9eaed04ee6587099a83209d",
+            "textRange": {
+                "startLine": 52,
+                "endLine": 52,
+                "startOffset": 41,
+                "endOffset": 43
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJp7YcUcygzWQW9P",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/agent-adapter/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 56,
+            "hash": "d3cc62420794870355d5806e5c445fe7",
+            "textRange": {
+                "startLine": 56,
+                "endLine": 56,
+                "startOffset": 28,
+                "endOffset": 30
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn0-pNmnT5eKJ_U",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/api-gateway/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 10,
+            "hash": "9825096c766d441fddb56207648242e7",
+            "textRange": {
+                "startLine": 10,
+                "endLine": 10,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn0-pNmnT5eKJ_V",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/api-gateway/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 23,
+            "hash": "28ed2dd35ea63baf0cb66241658d1dce",
+            "textRange": {
+                "startLine": 23,
+                "endLine": 23,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsmk-pNmnT5eKJ_T",
+            "rule": "typescript:S5332",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/api-gateway/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 8,
+            "hash": "b18f02f30e8421ca86fef02340ff8d39",
+            "textRange": {
+                "startLine": 8,
+                "endLine": 8,
+                "startOffset": 62,
+                "endOffset": 89
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Using http protocol is insecure. Use https instead.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cryptography",
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "COMPLETE",
+            "cleanCodeAttributeCategory": "INTENTIONAL",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "LOW"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqBYcUcygzWQW9Q",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/api-gateway/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 37,
+            "hash": "006a38bfc9eaed04ee6587099a83209d",
+            "textRange": {
+                "startLine": 37,
+                "endLine": 37,
+                "startOffset": 41,
+                "endOffset": 43
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqBYcUcygzWQW9R",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/api-gateway/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 89,
+            "hash": "d3cc62420794870355d5806e5c445fe7",
+            "textRange": {
+                "startLine": 89,
+                "endLine": 89,
+                "startOffset": 28,
+                "endOffset": 30
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn5-pNmnT5eKJ_b",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/core-business/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 10,
+            "hash": "9825096c766d441fddb56207648242e7",
+            "textRange": {
+                "startLine": 10,
+                "endLine": 10,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn5-pNmnT5eKJ_c",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/core-business/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 23,
+            "hash": "28ed2dd35ea63baf0cb66241658d1dce",
+            "textRange": {
+                "startLine": 23,
+                "endLine": 23,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn7-pNmnT5eKJ_d",
+            "rule": "typescript:S5332",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 8,
+            "hash": "5e818b19f71b21f9d82db68a44953797",
+            "textRange": {
+                "startLine": 8,
+                "endLine": 8,
+                "startOffset": 62,
+                "endOffset": 89
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Using http protocol is insecure. Use https instead.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cryptography",
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "COMPLETE",
+            "cleanCodeAttributeCategory": "INTENTIONAL",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "LOW"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqOYcUcygzWQW9U",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 70,
+            "hash": "006a38bfc9eaed04ee6587099a83209d",
+            "textRange": {
+                "startLine": 70,
+                "endLine": 70,
+                "startOffset": 41,
+                "endOffset": 43
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqOYcUcygzWQW9V",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 74,
+            "hash": "d3cc62420794870355d5806e5c445fe7",
+            "textRange": {
+                "startLine": 74,
+                "endLine": 74,
+                "startOffset": 28,
+                "endOffset": 30
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqOYcUcygzWQW9W",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 76,
+            "hash": "a6f962f79b5de2e6135b456fd54756a2",
+            "textRange": {
+                "startLine": 76,
+                "endLine": 76,
+                "startOffset": 26,
+                "endOffset": 28
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqOYcUcygzWQW9X",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 78,
+            "hash": "023e0b322566214a85bf55bac96712d7",
+            "textRange": {
+                "startLine": 78,
+                "endLine": 78,
+                "startOffset": 43,
+                "endOffset": 45
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn4-pNmnT5eKJ_Z",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/external-provider/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 10,
+            "hash": "9825096c766d441fddb56207648242e7",
+            "textRange": {
+                "startLine": 10,
+                "endLine": 10,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzQsn4-pNmnT5eKJ_a",
+            "rule": "docker:S6505",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/external-provider/Dockerfile",
+            "project": "IsilmeL_observabilidade",
+            "line": 23,
+            "hash": "28ed2dd35ea63baf0cb66241658d1dce",
+            "textRange": {
+                "startLine": 23,
+                "endLine": 23,
+                "startOffset": 4,
+                "endOffset": 10
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.",
+            "effort": "30min",
+            "debt": "30min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "cwe",
+                "former-hotspot"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:18:41+0000",
+            "type": "VULNERABILITY",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "TRUSTWORTHY",
+            "cleanCodeAttributeCategory": "RESPONSIBLE",
+            "impacts": [
+                {
+                    "softwareQuality": "SECURITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "927122ab-6a54-4b30-a0a3-d0a45c875164",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqJYcUcygzWQW9S",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/external-provider/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 25,
+            "hash": "006a38bfc9eaed04ee6587099a83209d",
+            "textRange": {
+                "startLine": 25,
+                "endLine": 25,
+                "startOffset": 41,
+                "endOffset": 43
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJqJYcUcygzWQW9T",
+            "rule": "typescript:S7503",
+            "severity": "MINOR",
+            "component": "IsilmeL_observabilidade:services/external-provider/src/index.ts",
+            "project": "IsilmeL_observabilidade",
+            "line": 29,
+            "hash": "d3cc62420794870355d5806e5c445fe7",
+            "textRange": {
+                "startLine": 29,
+                "endLine": 29,
+                "startOffset": 28,
+                "endOffset": 30
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Review this async function: it has no await expression.",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "async",
+                "type-dependent"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "CONVENTIONAL",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJodYcUcygzWQW9K",
+            "rule": "typescript:S6772",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "project": "IsilmeL_observabilidade",
+            "line": 153,
+            "hash": "552698d7ba8c3ba49173f426e8149435",
+            "textRange": {
+                "startLine": 153,
+                "endLine": 153,
+                "startOffset": 0,
+                "endOffset": 93
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Ambiguous spacing before next element input",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "react"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "FORMATTED",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJodYcUcygzWQW9L",
+            "rule": "typescript:S6772",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "project": "IsilmeL_observabilidade",
+            "line": 158,
+            "hash": "031022aa8560dcaa9fe2ac19659413df",
+            "textRange": {
+                "startLine": 158,
+                "endLine": 158,
+                "startOffset": 0,
+                "endOffset": 111
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Ambiguous spacing before next element select",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "react"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "FORMATTED",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJodYcUcygzWQW9M",
+            "rule": "typescript:S6772",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "project": "IsilmeL_observabilidade",
+            "line": 166,
+            "hash": "2a3e4934f2921f9843528b5b9fa7cbee",
+            "textRange": {
+                "startLine": 166,
+                "endLine": 166,
+                "startOffset": 0,
+                "endOffset": 99
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Ambiguous spacing before next element select",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "react"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "FORMATTED",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        },
+        {
+            "key": "AaIzZJodYcUcygzWQW9N",
+            "rule": "typescript:S6772",
+            "severity": "MAJOR",
+            "component": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "project": "IsilmeL_observabilidade",
+            "line": 175,
+            "hash": "ae8826cc168b63e4df7ab495aca36299",
+            "textRange": {
+                "startLine": 175,
+                "endLine": 175,
+                "startOffset": 0,
+                "endOffset": 100
+            },
+            "flows": [],
+            "status": "OPEN",
+            "message": "Ambiguous spacing before next element textarea",
+            "effort": "5min",
+            "debt": "5min",
+            "assignee": "IsilmeL-Pm6nc@github",
+            "author": "<redacted>",
+            "tags": [
+                "react"
+            ],
+            "creationDate": "2026-11-30T20:20:35+0000",
+            "updateDate": "2026-12-01T20:55:36+0000",
+            "type": "CODE_SMELL",
+            "organization": "isilmel",
+            "cleanCodeAttribute": "FORMATTED",
+            "cleanCodeAttributeCategory": "CONSISTENT",
+            "impacts": [
+                {
+                    "softwareQuality": "RELIABILITY",
+                    "severity": "LOW"
+                },
+                {
+                    "softwareQuality": "MAINTAINABILITY",
+                    "severity": "MEDIUM"
+                }
+            ],
+            "issueStatus": "OPEN",
+            "projectName": "observabilidade",
+            "internalTags": [],
+            "lastChangeAnalysisUuid": "07e475dc-dd32-4462-90a3-e09a84f36730",
+            "lastChangeSource": "ANALYSIS",
+            "producer": "SCANNER"
+        }
+    ],
+    "components": [
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "uuid": "AaIzQscl-pNmnT5eKJ--",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "index.ts",
+            "longName": "services/core-business/src/index.ts",
+            "path": "services/core-business/src/index.ts"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade",
+            "uuid": "AaIzQk6YOP4aP714R_BN",
+            "enabled": true,
+            "qualifier": "TRK",
+            "name": "observabilidade",
+            "longName": "observabilidade"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "uuid": "AaIzQscl-pNmnT5eKJ-k",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "App.tsx",
+            "longName": "services/frontend/src/App.tsx",
+            "path": "services/frontend/src/App.tsx"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/api-gateway/src/index.ts",
+            "uuid": "AaIzQscl-pNmnT5eKJ-p",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "index.ts",
+            "longName": "services/api-gateway/src/index.ts",
+            "path": "services/api-gateway/src/index.ts"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/external-provider/Dockerfile",
+            "uuid": "AaIzQscl-pNmnT5eKJ-5",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "Dockerfile",
+            "longName": "services/external-provider/Dockerfile",
+            "path": "services/external-provider/Dockerfile"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/api-gateway/Dockerfile",
+            "uuid": "AaIzQscl-pNmnT5eKJ-t",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "Dockerfile",
+            "longName": "services/api-gateway/Dockerfile",
+            "path": "services/api-gateway/Dockerfile"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/external-provider/src/index.ts",
+            "uuid": "AaIzQscl-pNmnT5eKJ-3",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "index.ts",
+            "longName": "services/external-provider/src/index.ts",
+            "path": "services/external-provider/src/index.ts"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/Dockerfile",
+            "uuid": "AaIzQscl-pNmnT5eKJ-y",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "Dockerfile",
+            "longName": "services/agent-adapter/Dockerfile",
+            "path": "services/agent-adapter/Dockerfile"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/core-business/Dockerfile",
+            "uuid": "AaIzQscl-pNmnT5eKJ-7",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "Dockerfile",
+            "longName": "services/core-business/Dockerfile",
+            "path": "services/core-business/Dockerfile"
+        },
+        {
+            "organization": "isilmel",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/src/index.ts",
+            "uuid": "AaIzQscl-pNmnT5eKJ-v",
+            "enabled": true,
+            "qualifier": "FIL",
+            "name": "index.ts",
+            "longName": "services/agent-adapter/src/index.ts",
+            "path": "services/agent-adapter/src/index.ts"
+        }
+    ],
+    "organizations": [
+        {
+            "key": "isilmel",
+            "name": "Lucas Rocha Camargo"
+        }
+    ],
+    "facets": []
+}
