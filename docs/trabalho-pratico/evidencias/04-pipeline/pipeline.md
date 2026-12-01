@@ -164,4 +164,15 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 
 ## 11. Execuções da pipeline
 
-Preenchido com os links das execuções no PR e na `main`. Ver a seção 4 do RELATORIO.md.
+| Execução | Evento | Resultado |
+|---|---|---|
+| [46747816720](https://github.com/IsilmeL/observabilidade/actions/runs/46747816720) | push (primeiro commit do workflow) | changes, quality, test, e2e amd64 e e2e arm64 passaram; `sonar` falhou no quality gate (ver abaixo) |
+| [46748781041](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46748781041/job/143005982477) | pull_request, commit `cd737a1` (demonstração: `external-provider` voltou para 1.0.0) | **`version-check` falhou**: "These services changed without a higher version: external-provider (1.0.0 -> 1.0.0)" |
+| [46749005228](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228), [job version-check](https://github.com/IsilmeL/observabilidade/actions/runs/46749005228/job/143006918669) | pull_request, commit `c6e7745` (1.0.1 restaurada) | **`version-check` passou**; quality, test, e2e amd64 e e2e arm64 passaram; `sonar` falhou no quality gate |
+
+**Quality gate do SonarQube Cloud neste PR:** o gate da organização ("Sonar way for Agentic AI") falha só pela cobertura do código novo: **70,6%, abaixo de 80%**. As linhas e condições novas sem cobertura são:
+
+- o ramo do valor padrão em `process.env['PORT'] ?? '<porta>'` nos quatro serviços: os testes sempre definem `PORT=0`, e cobrir o padrão exigiria abrir a porta real durante o teste;
+- a linha com `type="button"` no `App.tsx`: o frontend não tem testes.
+
+Não há bugs, vulnerabilidades nem duplicação novos. O job `sonar` mostra o gate, mas não é uma verificação obrigatória. Por isso o PR pode ser mergeado com o gate vermelho, e o motivo fica registrado aqui. Nas refatorações, o código novo dos serviços passa a ser coberto pelos testes unitários feitos pela seam.

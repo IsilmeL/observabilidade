@@ -246,7 +246,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
-    name: e2e (${{ matrix.runner }})
     needs: [changes, quality, test]
     # Runs for code changes (after the tests pass) and for compose/infra/e2e-only changes (quality and test
     # skipped). A failed quality skips test, so both results are checked: a skip never hides a failure.
@@ -301,7 +300,6 @@ jobs:
         run: docker compose down -v
 
   publish:
-    name: publish (${{ matrix.service }})
     needs: [changes, quality, test, e2e]
     # Main only. e2e may be skipped (nothing runtime-related changed) but must never have failed.
     if: >-
