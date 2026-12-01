@@ -1,0 +1,96 @@
+{
+    "component": {
+        "id": "AaIzQk6YOP4aP714R_BN",
+        "key": "IsilmeL_observabilidade",
+        "name": "observabilidade",
+        "qualifier": "TRK",
+        "measures": [
+            {
+                "metric": "coverage",
+                "value": "0.0",
+                "bestValue": false
+            },
+            {
+                "metric": "reliability_rating",
+                "value": "1.0",
+                "bestValue": true
+            },
+            {
+                "metric": "complexity",
+                "value": "164"
+            },
+            {
+                "metric": "duplicated_lines_density",
+                "value": "0.0",
+                "bestValue": true
+            },
+            {
+                "metric": "code_smells",
+                "value": "14",
+                "bestValue": false
+            },
+            {
+                "metric": "duplicated_lines",
+                "value": "0",
+                "bestValue": true
+            },
+            {
+                "metric": "functions",
+                "value": "68"
+            },
+            {
+                "metric": "security_rating",
+                "value": "3.0",
+                "bestValue": false
+            },
+            {
+                "metric": "sqale_debt_ratio",
+                "value": "0.2",
+                "bestValue": false
+            },
+            {
+                "metric": "security_hotspots",
+                "value": "0",
+                "bestValue": true
+            },
+            {
+                "metric": "sqale_index",
+                "value": "70",
+                "bestValue": false
+            },
+            {
+                "metric": "sqale_rating",
+                "value": "1.0",
+                "bestValue": true
+            },
+            {
+                "metric": "bugs",
+                "value": "0",
+                "bestValue": true
+            },
+            {
+                "metric": "cognitive_complexity",
+                "value": "107",
+                "bestValue": false
+            },
+            {
+                "metric": "duplicated_blocks",
+                "value": "0",
+                "bestValue": true
+            },
+            {
+                "metric": "ncloc",
+                "value": "1220"
+            },
+            {
+                "metric": "vulnerabilities",
+                "value": "11",
+                "bestValue": false
+            },
+            {
+                "metric": "files",
+                "value": "27"
+            }
+        ]
+    }
+}

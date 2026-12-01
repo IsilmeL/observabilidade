@@ -1,0 +1,998 @@
+{
+    "paging": {
+        "pageIndex": 1,
+        "pageSize": 500,
+        "total": 27
+    },
+    "baseComponent": {
+        "id": "AaIzQk6YOP4aP714R_BN",
+        "key": "IsilmeL_observabilidade",
+        "name": "observabilidade",
+        "qualifier": "TRK",
+        "measures": []
+    },
+    "components": [
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-h",
+            "key": "IsilmeL_observabilidade:services/frontend/src/api.ts",
+            "name": "api.ts",
+            "qualifier": "FIL",
+            "path": "services/frontend/src/api.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "13",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "21"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "79"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-k",
+            "key": "IsilmeL_observabilidade:services/frontend/src/App.tsx",
+            "name": "App.tsx",
+            "qualifier": "FIL",
+            "path": "services/frontend/src/App.tsx",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "code_smells",
+                    "value": "4",
+                    "bestValue": false
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "19",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "45"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "269"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "20",
+                    "bestValue": false
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-y",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/Dockerfile",
+            "name": "Dockerfile",
+            "qualifier": "FIL",
+            "path": "services/agent-adapter/Dockerfile",
+            "language": "docker",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "22"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-5",
+            "key": "IsilmeL_observabilidade:services/external-provider/Dockerfile",
+            "name": "Dockerfile",
+            "qualifier": "FIL",
+            "path": "services/external-provider/Dockerfile",
+            "language": "docker",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "22"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-t",
+            "key": "IsilmeL_observabilidade:services/api-gateway/Dockerfile",
+            "name": "Dockerfile",
+            "qualifier": "FIL",
+            "path": "services/api-gateway/Dockerfile",
+            "language": "docker",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "22"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-7",
+            "key": "IsilmeL_observabilidade:services/core-business/Dockerfile",
+            "name": "Dockerfile",
+            "qualifier": "FIL",
+            "path": "services/core-business/Dockerfile",
+            "language": "docker",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "22"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-n",
+            "key": "IsilmeL_observabilidade:services/frontend/index.html",
+            "name": "index.html",
+            "qualifier": "FIL",
+            "path": "services/frontend/index.html",
+            "language": "web",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "1"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "12"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-v",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/src/index.ts",
+            "name": "index.ts",
+            "qualifier": "FIL",
+            "path": "services/agent-adapter/src/index.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "code_smells",
+                    "value": "2",
+                    "bestValue": false
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "17",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "15"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "135"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "10",
+                    "bestValue": false
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-3",
+            "key": "IsilmeL_observabilidade:services/external-provider/src/index.ts",
+            "name": "index.ts",
+            "qualifier": "FIL",
+            "path": "services/external-provider/src/index.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "code_smells",
+                    "value": "2",
+                    "bestValue": false
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "7",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "15"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "70"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "10",
+                    "bestValue": false
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-p",
+            "key": "IsilmeL_observabilidade:services/api-gateway/src/index.ts",
+            "name": "index.ts",
+            "qualifier": "FIL",
+            "path": "services/api-gateway/src/index.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "code_smells",
+                    "value": "2",
+                    "bestValue": false
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "19",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "28"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "82"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "10",
+                    "bestValue": false
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ--",
+            "key": "IsilmeL_observabilidade:services/core-business/src/index.ts",
+            "name": "index.ts",
+            "qualifier": "FIL",
+            "path": "services/core-business/src/index.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "code_smells",
+                    "value": "4",
+                    "bestValue": false
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "25",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "25"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "174"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "20",
+                    "bestValue": false
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ_C",
+            "key": "IsilmeL_observabilidade:packages/otel-common/src/index.ts",
+            "name": "index.ts",
+            "qualifier": "FIL",
+            "path": "packages/otel-common/src/index.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "6",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "11"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "81"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-w",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/src/instrumentation.ts",
+            "name": "instrumentation.ts",
+            "qualifier": "FIL",
+            "path": "services/agent-adapter/src/instrumentation.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "4"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-2",
+            "key": "IsilmeL_observabilidade:services/external-provider/src/instrumentation.ts",
+            "name": "instrumentation.ts",
+            "qualifier": "FIL",
+            "path": "services/external-provider/src/instrumentation.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "4"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-q",
+            "key": "IsilmeL_observabilidade:services/api-gateway/src/instrumentation.ts",
+            "name": "instrumentation.ts",
+            "qualifier": "FIL",
+            "path": "services/api-gateway/src/instrumentation.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "4"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-9",
+            "key": "IsilmeL_observabilidade:services/core-business/src/instrumentation.ts",
+            "name": "instrumentation.ts",
+            "qualifier": "FIL",
+            "path": "services/core-business/src/instrumentation.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "4"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ_D",
+            "key": "IsilmeL_observabilidade:packages/otel-common/src/logger.ts",
+            "name": "logger.ts",
+            "qualifier": "FIL",
+            "path": "packages/otel-common/src/logger.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "2"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "8"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-i",
+            "key": "IsilmeL_observabilidade:services/frontend/src/main.tsx",
+            "name": "main.tsx",
+            "qualifier": "FIL",
+            "path": "services/frontend/src/main.tsx",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "1",
+                    "bestValue": false
+                },
+                {
+                    "metric": "complexity",
+                    "value": "1"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "12"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-j",
+            "key": "IsilmeL_observabilidade:services/frontend/src/styles.css",
+            "name": "styles.css",
+            "qualifier": "FIL",
+            "path": "services/frontend/src/styles.css",
+            "language": "css",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "101"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-g",
+            "key": "IsilmeL_observabilidade:services/frontend/src/telemetry.ts",
+            "name": "telemetry.ts",
+            "qualifier": "FIL",
+            "path": "services/frontend/src/telemetry.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "25"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-z",
+            "key": "IsilmeL_observabilidade:services/agent-adapter/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "services/agent-adapter/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "10"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-1",
+            "key": "IsilmeL_observabilidade:services/external-provider/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "services/external-provider/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "10"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-f",
+            "key": "IsilmeL_observabilidade:services/frontend/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "services/frontend/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "12"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-s",
+            "key": "IsilmeL_observabilidade:services/api-gateway/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "services/api-gateway/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "10"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-8",
+            "key": "IsilmeL_observabilidade:services/core-business/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "services/core-business/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "10"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ_F",
+            "key": "IsilmeL_observabilidade:packages/otel-common/tsconfig.json",
+            "name": "tsconfig.json",
+            "qualifier": "FIL",
+            "path": "packages/otel-common/tsconfig.json",
+            "language": "json",
+            "measures": [
+                {
+                    "metric": "ncloc",
+                    "value": "9"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        },
+        {
+            "id": "AaIzQscl-pNmnT5eKJ-m",
+            "key": "IsilmeL_observabilidade:services/frontend/vite.config.ts",
+            "name": "vite.config.ts",
+            "qualifier": "FIL",
+            "path": "services/frontend/vite.config.ts",
+            "language": "ts",
+            "measures": [
+                {
+                    "metric": "complexity",
+                    "value": "0"
+                },
+                {
+                    "metric": "ncloc",
+                    "value": "7"
+                },
+                {
+                    "metric": "sqale_index",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "duplicated_lines_density",
+                    "value": "0.0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "cognitive_complexity",
+                    "value": "0",
+                    "bestValue": true
+                },
+                {
+                    "metric": "code_smells",
+                    "value": "0",
+                    "bestValue": true
+                }
+            ]
+        }
+    ]
+}

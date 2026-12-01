@@ -1,0 +1,48 @@
+{
+    "projectStatus": {
+        "status": "OK",
+        "conditions": [
+            {
+                "status": "OK",
+                "metricKey": "new_bugs_severity",
+                "comparator": "GT",
+                "periodIndex": 1,
+                "errorThreshold": "9",
+                "actualValue": "0"
+            },
+            {
+                "status": "OK",
+                "metricKey": "new_code_smells_severity",
+                "comparator": "GT",
+                "periodIndex": 1,
+                "errorThreshold": "14",
+                "actualValue": "0"
+            },
+            {
+                "status": "OK",
+                "metricKey": "new_sca_severity_any_issue",
+                "comparator": "GT",
+                "periodIndex": 1,
+                "errorThreshold": "9",
+                "actualValue": "0"
+            },
+            {
+                "status": "OK",
+                "metricKey": "new_vulnerabilities_severity",
+                "comparator": "GT",
+                "periodIndex": 1,
+                "errorThreshold": "9",
+                "actualValue": "0"
+            }
+        ],
+        "periods": [
+            {
+                "index": 1,
+                "mode": "previous_version",
+                "date": "2026-12-01T20:18:41+0000",
+                "parameter": "not provided"
+            }
+        ],
+        "ignoredConditions": false
+    }
+}
