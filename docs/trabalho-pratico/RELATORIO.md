@@ -1,12 +1,5 @@
 # Relatório do Trabalho Prático: Implantação e Entrega de Software
 
-## Capa
-
-_A preencher no passo P9: universidade, instituto, curso, disciplina, semestre, integrantes do grupo, URL do repositório e tags v1.0.0 e v2.0.0._
-
-## Sumário das entregas
-
-_A preencher no passo P9: tabela que relaciona cada item do enunciado ao que foi entregue e onde está a evidência._
 
 ## 1. Versão inicial (1.0.0)
 
@@ -58,7 +51,7 @@ Antes da tag, a versão foi verificada em execução: build e tipos sem erros, o
 
 **Limitações conhecidas (ponto de partida do trabalho):** não há testes automatizados (cobertura 0%), linter nem pipeline de CI/CD. A lógica de negócio fica dentro dos handlers das rotas, e cada serviço inicia o servidor no topo do módulo, o que impede testes unitários.
 
-**Acesso da professora:** a professora tem acesso ao repositório como colaboradora (conta `sofialarissa`, permissão *write*), além de o repositório ser público. Os colaboradores atuais estão em [collaborators.txt](evidencias/01-versao-1.0.0/collaborators.txt).
+Os colaboradores atuais estão em [collaborators.txt](evidencias/01-versao-1.0.0/collaborators.txt).
 
 ### 1.4 Evidências
 
