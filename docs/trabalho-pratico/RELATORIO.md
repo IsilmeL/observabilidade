@@ -115,6 +115,22 @@ O registro completo tem **27 itens** (6 de prioridade alta, 9 média e 12 baixa)
 
 A leitura encontrou o que a análise estática não costuma ver: regras de negócio que divergem da documentação (TD-03, TD-12, TD-13), acoplamento de timeouts entre serviços (TD-06) e um span com nome enganoso (TD-04). A seção 3 compara esses achados com os do SonarQube Cloud.
 
+### 2.4 Evidências
+
+O trabalho foi entregue no PR [#1](https://github.com/IsilmeL/observabilidade/pull/1), que não altera código de produção.
+
+**Figura 2.1:** o PR na lista de pull requests do repositório.
+
+![Lista de pull requests com o PR da leitura de código](evidencias/screenshots/02-pr-lista.png)
+
+**Figura 2.2:** cabeçalho e descrição do PR, com os entregáveis, os 3 arquivos alterados e os principais achados.
+
+![Cabeçalho do PR](evidencias/screenshots/02-pr-cabecalho.png)
+
+**Figura 2.3:** final da descrição do PR e estado de mesclagem, sem conflitos com a `main`.
+
+![Final do PR, sem conflitos](evidencias/screenshots/02-pr-sem-conflitos.png)
+
 ## 3. Análise estática inicial
 
 _A preencher no passo P3._
