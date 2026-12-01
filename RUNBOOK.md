@@ -123,6 +123,31 @@ curl -s localhost:3000/api/health    # Grafana is up
 curl -s localhost:13133              # collector is up
 ```
 
+### Run a published version (deploy)
+
+On every merge to `main` that bumps a service's version, the CI pipeline publishes that service's image to GHCR for `linux/amd64` and `linux/arm64` (`ghcr.io/isilmel/observabilidade-<service>:<version>`, plus `:latest` and `:sha-<commit>`). To run published images instead of building from source:
+
+```bash
+npm run deploy                 # latest published version of every Node service
+npm run deploy -- 2.0.0        # that version of every Node service
+CORE_BUSINESS_VERSION=1.0.2 npm run deploy -- 1.0.1   # pin one service to another version
+```
+
+`scripts/stack.sh deploy [version]` starts Docker if needed, pulls the four Node service images (`docker compose pull`), starts the stack with `docker compose up -d --no-build --wait`, waits for the gateway, Grafana and the collector, and prints the image each service runs. `npm run stack:status` also shows the image tag of every container. `lgtm` and the collector use the same pinned images as always.
+
+The packages must be public on GitHub (Packages → package settings → visibility), or run `docker login ghcr.io` first. `npm run stack` still builds from the local source; it tags those local builds with the same names (`:latest` unless a version variable is set).
+
+### Run the tests
+
+```bash
+npm run lint && npm run typecheck   # Biome and tsc --noEmit (typecheck builds packages/ first)
+npm test                            # unit tests (Vitest), no stack needed
+npm run test:coverage               # the same, with coverage in coverage/ (text and lcov)
+npm run test:e2e                    # e2e tests: needs npm run stack:backend running
+```
+
+The e2e suite talks to the gateway on `http://localhost:3001` and to Grafana on `http://localhost:3000` (`GATEWAY_URL` and `GRAFANA_URL` override them). It resets the credits, runs each scenario, and checks that the trace crosses the four services and that the logs carry `trace_id` and `span_id`. It takes about 15 s.
+
 ## 4. Start the frontend
 
 In a second terminal, from the repository root:

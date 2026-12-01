@@ -1,6 +1,6 @@
 ---
 name: stack
-description: Start, stop or check the whole Agent Portal stack (Node 24, npm ci, Docker/Colima, the six containers and the Vite frontend) with scripts/stack.sh. Use when asked to run, start, bring up, restart, stop or check the status of the project, the backend, Grafana or the frontend.
+description: Start, stop, deploy or check the whole Agent Portal stack (Node 24, npm ci, Docker/Colima, the six containers and the Vite frontend) with scripts/stack.sh. Use when asked to run, start, bring up, restart, deploy a published version, stop or check the status of the project, the backend, Grafana or the frontend.
 ---
 
 # Run the Agent Portal stack
@@ -29,9 +29,20 @@ Everything goes through `scripts/stack.sh` (also `npm run stack*`). Run it from 
 
 If the script warns that Docker has less than 4 GiB, tell the user to run `colima stop && colima start --memory 4` (macOS) rather than doing it silently: it restarts every container.
 
+## Deploy a published version
+
+To run the images the CI pipeline published to GHCR instead of building from source:
+
+```bash
+bash scripts/stack.sh deploy          # latest (npm run deploy)
+bash scripts/stack.sh deploy 2.0.0    # one version for all four Node services (npm run deploy -- 2.0.0)
+```
+
+It pulls the four Node service images, runs `docker compose up -d --no-build --wait`, waits for the gateway, Grafana and the collector, and prints the image each service runs. Pin one service with its variable, e.g. `CORE_BUSINESS_VERSION=1.0.2`. A "denied" error on pull means the image does not exist or the package is private: ask the user to make the GHCR packages public or run `docker login ghcr.io`. Never edit `stack.sh` to change the version.
+
 ## Verify telemetry (after changes to telemetry, Docker or dependencies)
 
-Send a job and check that its trace crosses the services and its logs carry `trace_id` / `span_id`:
+Run `npm run test:e2e` (about 15 s): it checks that a job's trace crosses the four services, that the retry event is recorded and that the logs carry `trace_id` / `span_id`. To check by hand, send a job:
 
 ```bash
 curl -s -X POST localhost:3001/api/jobs -H 'content-type: application/json' -H 'x-api-key: dev-key' \
