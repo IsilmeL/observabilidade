@@ -2,7 +2,7 @@
 #
 #   changes ─┬─ version-check (PRs)
 #            ├─ quality ── test ─┬─ sonar
-#            │                   └─ e2e (amd64, arm64) ── publish (main)
+#            │                   └─ e2e (amd64), e2e (arm64) ── publish (main)
 #            └─ release (v* tags)
 name: CI
 
@@ -64,6 +64,7 @@ jobs:
               - 'docker-compose.yml'
               - 'infra/**'
               - 'tests/e2e/**'
+              - '.github/workflows/ci.yml'
             code:
               - 'services/**'
               - 'packages/**'
@@ -245,23 +246,23 @@ jobs:
             echo "https://sonarcloud.io/summary/new_code?id=IsilmeL_observabilidade"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  e2e:
+  # Two explicit jobs instead of a matrix: a skipped matrix job reports one unexpanded check ("e2e"), so the
+  # required checks "e2e (ubuntu-24.04)" and "e2e (ubuntu-24.04-arm)" would never report on docs-only PRs.
+  # The second job reuses the first one's condition and steps through YAML anchors.
+  e2e-amd64:
+    name: e2e (ubuntu-24.04)
     needs: [changes, quality, test]
-    # Runs for code changes (after the tests pass) and for compose/infra/e2e-only changes (quality and test
-    # skipped). A failed quality skips test, so both results are checked: a skip never hides a failure.
-    if: >-
+    # Runs for code changes (after the tests pass) and for compose/infra/e2e/workflow-only changes (quality and
+    # test skipped). A failed quality skips test, so both results are checked: a skip never hides a failure.
+    if: &e2e-if >-
       !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.runtime != '[]' &&
       contains(fromJSON('["success","skipped"]'), needs.quality.result) &&
       contains(fromJSON('["success","skipped"]'), needs.test.result)
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 30
-    steps:
+    steps: &e2e-steps
       - uses: actions/checkout@v7
       - name: Bring up the whole stack (native architecture, built from this commit)
         run: docker compose up -d --build --wait --wait-timeout 300
@@ -292,22 +293,33 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: e2e-diagnostics-${{ matrix.runner }}
+          name: e2e-diagnostics-${{ runner.arch }}
           path: e2e-diagnostics/
           retention-days: 14
       - name: Tear down
         if: always()
         run: docker compose down -v
 
+  e2e-arm64:
+    name: e2e (ubuntu-24.04-arm)
+    needs: [changes, quality, test]
+    if: *e2e-if
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps: *e2e-steps
+
   publish:
-    needs: [changes, quality, test, e2e]
+    needs: [changes, quality, test, e2e-amd64, e2e-arm64]
     # Main only. e2e may be skipped (nothing runtime-related changed) but must never have failed.
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.changes.result == 'success' &&
       contains(fromJSON('["success","skipped"]'), needs.quality.result) &&
       contains(fromJSON('["success","skipped"]'), needs.test.result) &&
-      contains(fromJSON('["success","skipped"]'), needs.e2e.result)
+      contains(fromJSON('["success","skipped"]'), needs.e2e-amd64.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.e2e-arm64.result)
     strategy:
       fail-fast: false
       matrix:
