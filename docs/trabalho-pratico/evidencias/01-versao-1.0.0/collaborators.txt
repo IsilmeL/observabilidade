@@ -1,4 +1,4 @@
 # gh api repos/IsilmeL/observabilidade/collaborators --jq '.[] | "\(.login)	\(.role_name)"'  (2026-12-01T20:40Z)
-sofialarissa	write
+sofialarissa	write	(professora)
 IsilmeL	admin
 isadoutor	write

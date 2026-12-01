@@ -9,7 +9,7 @@ Before you start, fill in these placeholders:
 
 | Placeholder | Value |
 |---|---|
-| `<PROFESSOR_GITHUB_USER>` | the professor's GitHub username |
+| `<PROFESSOR_GITHUB_USER>` | `sofialarissa` (already a collaborator with write access) |
 | `<SONAR_ORG>` | `isilmel` |
 | `<SONAR_PROJECT_KEY>` | `IsilmeL_observabilidade` |
 | Pessoa A / B / C | the three group members |
@@ -186,7 +186,7 @@ CI never edits or commits `stack.sh`: the version is chosen when the script runs
 
 | When | Step |
 |---|---|
-| Before P1 | Confirm the professor's GitHub username. Today the collaborators are `IsilmeL`, `isadoutor` and `sofialarissa`. The repository is public, so read access is already there, but an invite makes it explicit. |
+| Before P1 | Done: the professor's GitHub account is `sofialarissa`, already a collaborator with write access. |
 | Before P3 | **SonarQube Cloud setup:** (1) go to sonarcloud.io and log in with GitHub as `IsilmeL`; (2) create an organization by importing from GitHub, install the SonarQube Cloud app for the repository, and choose the Free plan; (3) Analyze new project → `observabilidade`, with new code set to **Previous version**; (4) in the project, Administration → Analysis Method: **turn off Automatic Analysis**, because we use CI-based analysis to import coverage; (5) My Account → Security: generate a token and write `SONAR_TOKEN=<token>` into `.env`; (6) run `gh secret set SONAR_TOKEN` in a terminal and paste the token at its prompt; (7) copy the organization and project keys into the placeholders at the top of this file. |
 | After PR #1 merges | Approve branch protection on `main` (P4 asks first). |
 | After the first pipeline run on `main` | GitHub → Packages: change each `observabilidade-*` package's visibility to **Public** so `npm run deploy` (`scripts/stack.sh deploy`) works without `docker login`. Alternatively, log in with `docker login ghcr.io`. |
