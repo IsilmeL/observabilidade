@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 // Stands in for agent-adapter. Each test sets the status and body it should answer with.
 let adapterReply: { status: number; body: unknown } = { status: 200, body: {} };
@@ -19,7 +20,7 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const job = { jobName: 'unit job', agentType: 'summarizer', inputData: 'some text' };
 
@@ -31,9 +32,7 @@ async function balance(): Promise<number> {
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['AGENT_ADAPTER_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}` });
 });
 
 beforeEach(async () => {

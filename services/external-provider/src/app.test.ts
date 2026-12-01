@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildApp } from './app.js';
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const run = { task_id: 'task-1', system_instruction: 'be brief', user_payload: 'text', max_tokens: 1000 };
 
@@ -20,10 +21,9 @@ async function callProvider(headers: Record<string, string> = {}) {
   return pending;
 }
 
-beforeAll(async () => {
+beforeAll(() => {
   vi.useFakeTimers({ toFake: ['setTimeout'] });
-  process.env['PORT'] = '0';
-  ({ app } = await import('./index.js'));
+  app = buildApp();
 });
 
 afterAll(async () => {

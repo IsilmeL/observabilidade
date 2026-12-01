@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 interface StubCall {
   method: string;
@@ -23,14 +24,12 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: Awaited<ReturnType<typeof buildApp>>;
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['CORE_BUSINESS_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = await buildApp({ coreBusinessUrl: `http://127.0.0.1:${port}` });
 });
 
 afterAll(async () => {
@@ -70,6 +69,26 @@ describe('api-gateway', () => {
     expect(call?.headers['x-simulate-scenario']).toBe('rate_limit');
     expect(call?.headers['x-api-key']).toBeUndefined();
     expect(JSON.parse(call?.body ?? '')).toEqual(job);
+  });
+
+  it('adds the CORS headers before the API key check, so the browser can read a 401', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/jobs', headers: { origin: 'http://localhost:5173' } });
+    expect(res.statusCode).toBe(401);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+  });
+
+  it('answers a CORS preflight without an API key', async () => {
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/jobs',
+      headers: {
+        origin: 'http://localhost:5173',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'x-api-key,x-simulate-scenario',
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-headers']).toContain('x-simulate-scenario');
   });
 
   it('answers 429 once a key goes over 20 requests per second', async () => {

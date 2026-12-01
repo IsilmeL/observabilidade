@@ -110,8 +110,9 @@ Choose a scenario in the frontend or send the `x-simulate-scenario` header:
 
 ```
 ├── packages/otel-common/     # initTelemetry (loaded with node --import), pino logger, setHttpRoute
+├── packages/service-kit/     # createService (Fastify + logger + route naming + /health), startService, readHeader
 ├── services/
-│   ├── api-gateway/          # each service: src/instrumentation.ts, src/index.ts, Dockerfile
+│   ├── api-gateway/          # each service: src/instrumentation.ts, src/app.ts (buildApp), src/index.ts, Dockerfile
 │   ├── core-business/
 │   ├── agent-adapter/
 │   ├── external-provider/

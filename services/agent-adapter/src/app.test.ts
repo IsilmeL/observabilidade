@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
 
 type ProviderMode = 'ok' | 'rate_limit_then_ok' | 'always_500';
 
@@ -35,16 +36,14 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
-let app: typeof import('./index.js').app;
+let app: ReturnType<typeof buildApp>;
 
 const execute = { jobId: 'job-1', jobName: 'unit job', agentType: 'code-reviewer', inputData: 'diff' };
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  process.env['PORT'] = '0';
-  process.env['EXTERNAL_PROVIDER_URL'] = `http://127.0.0.1:${port}`;
-  ({ app } = await import('./index.js'));
+  app = buildApp({ externalProviderUrl: `http://127.0.0.1:${port}` });
 });
 
 beforeEach(() => {

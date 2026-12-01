@@ -56,7 +56,8 @@
                 "paths": {
                   "fastify": "CLAUDE.md: instrumentation.ts and the telemetry package must not import fastify.",
                   "pino": "CLAUDE.md: instrumentation.ts and the telemetry package must not import pino.",
-                  "@proto/otel-common/logger": "CLAUDE.md: the logger loads pino; keep it out of instrumentation.ts and the telemetry package."
+                  "@proto/otel-common/logger": "CLAUDE.md: the logger loads pino; keep it out of instrumentation.ts and the telemetry package.",
+                  "@proto/service-kit": "CLAUDE.md: the service kit loads fastify and pino; keep it out of instrumentation.ts and the telemetry package."
                 },
                 "patterns": [
                   {
@@ -66,7 +67,9 @@
                       "pino/**",
                       "pino-*",
                       "**/logger",
-                      "**/logger.js"
+                      "**/logger.js",
+                      "@proto/service-kit/**",
+                      "**/service-kit/**"
                     ],
                     "message": "CLAUDE.md: instrumentation.ts and the telemetry package must not load fastify or pino, directly or indirectly."
                   }

@@ -3,14 +3,15 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
-    // Load the shared package from source, so its coverage is measured and tests don't need a build first.
+    // Load the shared packages from source, so its coverage is measured and tests don't need a build first.
     alias: [
       { find: /^@proto\/otel-common\/logger$/, replacement: fileURLToPath(new URL('./packages/otel-common/src/logger.ts', import.meta.url)) },
       { find: /^@proto\/otel-common$/, replacement: fileURLToPath(new URL('./packages/otel-common/src/index.ts', import.meta.url)) },
+      { find: /^@proto\/service-kit$/, replacement: fileURLToPath(new URL('./packages/service-kit/src/index.ts', import.meta.url)) },
     ],
   },
   test: {
-    // One child process per test file: each service module keeps its state (balance, rate windows) per file.
+    // One child process per test file: module state (the core-business balance and history) stays per file.
     pool: 'forks',
     env: { LOG_LEVEL: 'silent' },
     coverage: {

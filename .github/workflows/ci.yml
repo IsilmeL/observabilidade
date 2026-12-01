@@ -53,6 +53,7 @@ jobs:
             agent-adapter: ['services/agent-adapter/**', '!**/*.test.ts']
             external-provider: ['services/external-provider/**', '!**/*.test.ts']
             otel-common: ['packages/otel-common/**', '!**/*.test.ts']
+            service-kit: ['packages/service-kit/**', '!**/*.test.ts']
             root: ['{package.json,package-lock.json,tsconfig.base.json,.dockerignore}']
 
       - id: other
