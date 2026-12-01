@@ -1,7 +1,7 @@
 # R2: decompor o handler de jobs
 
 - **Branch:** `refactor/r2-decompose-jobs-handler`
-- **PR:** _pendente_
+- **PR:** [#8](https://github.com/IsilmeL/observabilidade/pull/8)
 - **Dívidas tratadas:** TD-01, TD-04 e TD-16 (parcial) ([registro](../02-leitura-de-codigo/divida-tecnica.md))
 
 ## 1. Técnicas (catálogo de Fowler, *Refactoring*, 2ª ed.)
@@ -135,23 +135,48 @@ As linhas descobertas caíram de 162 para 159. As cinco linhas descobertas do `c
 | Workspace | Antes | Depois |
 |---|---|---|
 | `@proto/core-business` | 1.0.2 | 1.0.3 |
+| `@proto/api-gateway` | 1.0.2 | 1.0.3 |
+| `@proto/agent-adapter` | 1.0.2 | 1.0.3 |
+| `@proto/external-provider` | 1.0.2 | 1.0.3 |
 
-Os outros serviços não mudaram.
+Só o código do `core-business` mudou. Os outros três serviços foram incrementados porque as duas dependências de desenvolvimento novas alteram o `package-lock.json` da raiz, que é entrada de imagem de todos os serviços (PLANO.md, seção 1.8). Na primeira execução, o `version-check` falhou por isso (seção 9).
 
 ## 8. `git diff --stat main...HEAD` (sem `docs/`)
 
 ```
  RUNBOOK.md                                       |   4 +-
- package-lock.json                                |   4 +-
+ package-lock.json                                |  10 +-
+ services/agent-adapter/package.json              |   2 +-
+ services/api-gateway/package.json                |   2 +-
  services/core-business/package.json              |   4 +-
  services/core-business/src/app.telemetry.test.ts | 160 ++++++++++++++++++
  services/core-business/src/app.test.ts           | 161 +++++++++++++++++-
  services/core-business/src/app.ts                | 201 ++++++++++++++---------
+ services/external-provider/package.json          |   2 +-
  tests/e2e/telemetry.test.ts                      |   2 +-
- 7 files changed, 447 insertions(+), 89 deletions(-)
+ 10 files changed, 453 insertions(+), 95 deletions(-)
 ```
 
 ## 9. CI e SonarQube Cloud
 
-- **Execução do CI:** _pendente_
-- **SonarQube Cloud no PR** (issues novas, cobertura e duplicação no código novo, quality gate): _pendente_
+### 9.1 Execuções da pipeline
+
+| Execução | Evento | Commit | Resultado |
+|---|---|---|---|
+| [46772420087](https://github.com/IsilmeL/observabilidade/actions/runs/46772420087) | push | `a0b7fe5` | changes, quality, test, sonar, e2e amd64 e e2e arm64 passaram |
+| [46772499915](https://github.com/IsilmeL/observabilidade/actions/runs/46772499915) | pull_request | `a0b7fe5` | os mesmos jobs passaram, mas **`version-check` falhou**: "These services changed without a higher version: api-gateway (1.0.2 -> 1.0.2), agent-adapter (1.0.2 -> 1.0.2), external-provider (1.0.2 -> 1.0.2)" |
+| [46773162025](https://github.com/IsilmeL/observabilidade/actions/runs/46773162025) | push | `79f4a85` | todos os jobs executados passaram |
+| [46773168891](https://github.com/IsilmeL/observabilidade/actions/runs/46773168891) | pull_request | `79f4a85` | todos os jobs executados passaram, inclusive o `version-check` |
+
+**Falha do `version-check`.** Só o código do `core-business` mudou, mas o `package-lock.json` da raiz mudou com as duas dependências de desenvolvimento dos testes de telemetria. O lockfile é entrada de imagem de todos os serviços, então a regra da seção 1.8 do PLANO.md exige incrementar os quatro. A correção (commit `79f4a85`) levou `api-gateway`, `agent-adapter` e `external-provider` para 1.0.3. A verificação funcionou como projetada: o filtro não distingue dependências de desenvolvimento, que não entram na imagem.
+
+### 9.2 SonarQube Cloud no PR
+
+| Medida no código novo | Valor |
+|---|---|
+| Quality gate | **passou** |
+| Issues novas | 0 |
+| Cobertura | 98,6% (mínimo do gate: 80%) |
+| Duplicação | 0,0% (máximo do gate: 3%) |
+
+As duas ocorrências de S7503 em `GET /jobs` e `POST /credits/reset` continuam abertas: essas rotas não mudaram neste PR e são tocadas em R3.
