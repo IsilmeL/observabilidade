@@ -1,0 +1,81 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "packages/*/src/**",
+      "services/*/src/**",
+      "services/frontend/vite.config.ts",
+      "tests/**",
+      "*.ts",
+      "!**/dist",
+      "!**/coverage"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "complexity": {
+        "useLiteralKeys": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "services/frontend/**"
+      ],
+      "linter": {
+        "domains": {
+          "react": "recommended"
+        }
+      }
+    },
+    {
+      "includes": [
+        "services/*/src/instrumentation.ts",
+        "packages/otel-common/src/index.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "fastify": "CLAUDE.md: instrumentation.ts and the telemetry package must not import fastify.",
+                  "pino": "CLAUDE.md: instrumentation.ts and the telemetry package must not import pino.",
+                  "@proto/otel-common/logger": "CLAUDE.md: the logger loads pino; keep it out of instrumentation.ts and the telemetry package."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "fastify/**",
+                      "@fastify/**",
+                      "pino/**",
+                      "pino-*",
+                      "**/logger",
+                      "**/logger.js"
+                    ],
+                    "message": "CLAUDE.md: instrumentation.ts and the telemetry package must not load fastify or pino, directly or indirectly."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

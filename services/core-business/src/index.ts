@@ -4,7 +4,7 @@ import { metrics, setHttpRoute, SpanStatusCode, trace } from '@proto/otel-common
 import { createLogger } from '@proto/otel-common/logger';
 
 const SERVICE_NAME = 'core-business';
-const PORT = 3002;
+const PORT = Number.parseInt(process.env['PORT'] ?? '3002', 10);
 const AGENT_ADAPTER_URL = process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003';
 // The adapter can take ~6 s in the timeout scenario (two provider attempts plus the retry delay).
 const ADAPTER_TIMEOUT_MS = 10_000;
@@ -64,7 +64,8 @@ function recordJob(job: JobRecord): void {
   if (history.length > HISTORY_SIZE) history.length = HISTORY_SIZE;
 }
 
-const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
+// Exported as a test seam: tests import the module with PORT=0 and drive it with app.inject().
+export const app = fastify({ loggerInstance: createLogger(SERVICE_NAME) });
 
 // Name the HTTP server span after the matched route, e.g. "POST /jobs".
 app.addHook('onRequest', async (request) => {

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "types": ["node"]
+  },
+  "include": ["vitest.config.ts", "packages/*/src/**/*.test.ts", "services/*/src/**/*.test.ts", "tests/**/*.ts"],
+  "exclude": ["**/node_modules", "**/dist"]
+}

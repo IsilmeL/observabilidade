@@ -14,10 +14,18 @@
     "stack:backend": "bash scripts/stack.sh up --no-frontend",
     "stack:status": "bash scripts/stack.sh status",
     "stack:down": "bash scripts/stack.sh down",
+    "deploy": "bash scripts/stack.sh deploy",
     "build": "npm run build --if-present --workspace=packages && npm run build --if-present --workspace=services",
-    "typecheck": "npm run typecheck --if-present --workspaces"
+    "lint": "biome lint",
+    "typecheck": "npm run build --workspace=packages && npm run typecheck --if-present --workspaces && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --project unit",
+    "test:coverage": "vitest run --project unit --coverage",
+    "test:e2e": "vitest run --project e2e"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "^2.6.9",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
