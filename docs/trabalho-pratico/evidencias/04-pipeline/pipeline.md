@@ -159,11 +159,13 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 
 | Verificação | WSL2 (x86_64) | MacBook Neo (arm64) |
 |---|---|---|
-| `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | ok | pendente |
-| `npm run stack:backend` com as mudanças de Compose e lockfile | ok, seis containers saudáveis, imagens com os nomes do GHCR | **pendente** |
-| `npm run test:e2e` | 11/11 em cerca de 15 s | **pendente** |
+| `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | ok | não realizado |
+| `npm run stack:backend` com as mudanças de Compose e lockfile | ok, seis containers saudáveis, imagens com os nomes do GHCR | não realizado |
+| `npm run test:e2e` contra a stack compilada localmente | 11/11 em cerca de 15 s | não realizado |
 | Imagens sem arquivos de teste (`find /app -name '*.test.*'`) | ok | — |
-| `npm run deploy` | só depois da primeira publicação na `main` | **pendente** |
+| `npm run deploy -- 1.0.1` (imagens publicadas, sem build) + `npm run test:e2e` | ok: as imagens locais foram apagadas, o deploy baixou as quatro imagens `:1.0.1` do GHCR, os seis containers ficaram saudáveis e o e2e passou (11/11) | não realizado |
+
+**Limitação:** este passo **não foi testado no MacBook Neo**, o alvo obrigatório do `CLAUDE.md`. A arquitetura arm64 foi coberta só pelo runner `ubuntu-24.04-arm` do CI (stack compilada e e2e) e pelas imagens multi-arch publicadas. Esse runner não reproduz o limite de 8 GB nem a VM do Docker do Mac. O teste no Mac (`npm run stack:backend` + `npm run test:e2e` e `npm run deploy -- 1.0.1` + `npm run test:e2e`) continua necessário antes de considerar as mudanças de Docker e dependências validadas para o alvo.
 
 ## 11. Execuções da pipeline
 
@@ -179,3 +181,26 @@ Rodam contra a stack no ar (`tests/e2e/`, URLs por `GATEWAY_URL` e `GRAFANA_URL`
 - a linha com `type="button"` no `App.tsx`: o frontend não tem testes.
 
 **Correção:** a escolha da porta passou para a função `listenPort` em `@proto/otel-common`, com testes unitários dos dois ramos. Os serviços apenas a chamam, sem ramo próprio. Com isso, a cobertura do código novo sobe para cerca de 94%, e a única linha nova sem cobertura é a do `App.tsx`. O gate não foi alterado.
+
+### 11.1 Primeira execução na `main` (merge do PR #3)
+
+[Execução 46753586940](https://github.com/IsilmeL/observabilidade/actions/runs/46753586940), commit `d479073`: changes, quality, test, sonar, e2e amd64, e2e arm64 e os quatro `publish` passaram. O `version-check` e o `release` foram pulados, como esperado em um push na `main`.
+
+| Imagem | Tags publicadas | Plataformas |
+|---|---|---|
+| `ghcr.io/isilmel/observabilidade-api-gateway` | `1.0.1`, `latest`, `sha-d479073` | linux/amd64, linux/arm64 |
+| `ghcr.io/isilmel/observabilidade-core-business` | `1.0.1`, `latest`, `sha-d479073` | linux/amd64, linux/arm64 |
+| `ghcr.io/isilmel/observabilidade-agent-adapter` | `1.0.1`, `latest`, `sha-d479073` | linux/amd64, linux/arm64 |
+| `ghcr.io/isilmel/observabilidade-external-provider` | `1.0.1`, `latest`, `sha-d479073` | linux/amd64, linux/arm64 |
+
+As três tags de cada serviço apontam para o mesmo digest (verificado com `docker buildx imagetools inspect`). Cada manifesto também traz as atestações de build do Buildx, que aparecem como plataforma `unknown/unknown`. Os pacotes herdaram a visibilidade pública do repositório, então o `npm run deploy` funciona sem `docker login`.
+
+### 11.2 Proteção da `main`
+
+Um ruleset do repositório ("Protection", alvo `~DEFAULT_BRANCH`) passou a exigir na `main`:
+
+- pull request, sem aprovação obrigatória;
+- as verificações `quality`, `test`, `version-check`, `e2e (ubuntu-24.04)` e `e2e (ubuntu-24.04-arm)`, sem exigir que o branch esteja atualizado;
+- bloqueio da exclusão do branch.
+
+O `sonar` não é obrigatório. O dono do repositório está na lista de bypass, o equivalente a `enforce_admins: false`.

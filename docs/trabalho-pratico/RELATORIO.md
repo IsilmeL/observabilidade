@@ -254,6 +254,16 @@ As execuções da pipeline neste PR e na `main` estão listadas em [pipeline.md]
 
 ![e2e em amd64](evidencias/screenshots/04-e2e-amd64.png)
 
+**Figura 4.7:** job `publish (agent-adapter)` na primeira execução na `main`. A versão 1.0.1 não existia no GHCR (`EXISTS: false`), então a imagem foi compilada para amd64 e arm64 e publicada.
+
+![Job publish na main](evidencias/screenshots/04-publish-resumo.png)
+
+**Figura 4.8:** pacote `observabilidade-core-business` no GHCR, com as tags `1.0.1`, `latest` e `sha-d479073` na mesma versão. Os digests sem tag são as imagens de cada arquitetura e suas atestações.
+
+![Tags do pacote no GHCR](evidencias/screenshots/04-packages-tags.png)
+
+**Limitação:** as mudanças de Docker e dependências deste passo foram testadas no WSL2 (x86_64) e nos runners amd64 e arm64 do CI, mas **não no MacBook Neo**.
+
 ## 5. Refatorações
 
 _A preencher nos passos P5 (uma linha por PR de refatoração)._
