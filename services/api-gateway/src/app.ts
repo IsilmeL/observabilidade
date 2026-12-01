@@ -37,7 +37,10 @@ export async function buildApp(deps: AppDeps): Promise<Service> {
   cleanup.unref();
 
   const app = createService(SERVICE_NAME);
-  app.addHook('onClose', async () => clearInterval(cleanup));
+  app.addHook('onClose', (_instance, done) => {
+    clearInterval(cleanup);
+    done();
+  });
 
   await app.register(cors, {
     origin: 'http://localhost:5173',
