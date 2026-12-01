@@ -185,7 +185,48 @@ Os arquivos mais complexos são os pontos de entrada dos serviços, com toda a l
 
 ## 4. Pipeline de CI/CD
 
-_A preencher no passo P4._
+### 4.1 Método
+
+Adotamos **Integração Contínua** em todo commit e todo PR, e **Entrega Contínua** (não Implantação Contínua). Cada push e cada PR passam por lint, verificação de tipos, testes unitários com cobertura, SonarQube Cloud e testes end-to-end com a aplicação inteira no ar, em amd64 e arm64. Cada merge na `main` que incrementa a versão de um serviço publica imagens multi-arquitetura testadas no GHCR, prontas para implantar.
+
+A implantação em produção é um passo deliberado de um comando (`npm run deploy -- <versão>`), porque o alvo é um MacBook pessoal de 8 GB, sem servidor sempre ligado e sem endereço acessível pelo GitHub. Mesmo assim, cada commit é implantado automaticamente em um ambiente efêmero, o runner do job `e2e`, onde a suíte e2e roda e o ambiente é destruído no fim.
+
+### 4.2 Jobs
+
+```mermaid
+flowchart LR
+    C["changes"] --> V["version-check<br/>(PR)"]
+    C --> Q["quality<br/>lint + typecheck"] --> T["test<br/>unit + cobertura"]
+    T --> S["sonar"]
+    T --> E["e2e<br/>amd64 + arm64"] --> P["publish<br/>(main)"]
+    C --> R["release<br/>(tag v*)"]
+```
+
+| Job | O que faz |
+|---|---|
+| `changes` | Detecta, com `dorny/paths-filter`, se o código mudou e quais serviços tiveram *image inputs* ou *runtime inputs* alterados. Os filtros incluem o `otel-common` e os manifestos da raiz, porque eles mudam todas as imagens |
+| `version-check` | Em PR, falha se um serviço alterado não tem versão maior que a da base |
+| `quality` | `npm ci`, `npm run lint` (Biome), `npm run typecheck` |
+| `test` | `npm run build`, `npm run test:coverage` (Vitest); a cobertura vira artefato |
+| `sonar` | Análise no SonarQube Cloud com a cobertura do job anterior, que vem antes porque o Sonar não roda testes; mostra o quality gate (verificação não obrigatória) |
+| `e2e` | Sobe a stack inteira com Docker Compose em `ubuntu-24.04` e `ubuntu-24.04-arm` e roda os testes e2e, incluindo a verificação de traces e logs no Grafana |
+| `publish` | Na `main`, publica `:<versão>`, `:latest` e `:sha-<curto>` (amd64 + arm64) de cada serviço cuja versão ainda não tem imagem |
+| `release` | Em tag `v*`, confere que as imagens existem e cria a release |
+
+A ordem falha rápido: primeiro as verificações mais baratas; os testes antes do Sonar, que importa a cobertura deles; e o e2e antes do publish, para que nenhuma imagem seja publicada sem que a stack tenha subido e passado.
+
+### 4.3 Testes criados
+
+- **Seam de teste** (mudança habilitadora, não uma refatoração do item 5): cada serviço lê a porta de `PORT`, com o valor atual como padrão, e exporta o app Fastify. Os quatro serviços foram para a versão 1.0.1.
+- **20 testes unitários** (menos de 1 s), um arquivo por serviço, com `app.inject()` e um servidor HTTP de teste no lugar do serviço seguinte.
+- **11 testes e2e de caracterização** (cerca de 15 s), que fixam o comportamento da v1.0.0: autenticação, rate limit, os quatro cenários, a conta de créditos, o corpo exato do erro 400 e a telemetria (trace pelos quatro serviços, evento de retry e logs com `trace_id` e `span_id`).
+- **Lint com Biome:** o typescript-eslint não roda com o TypeScript 7 do projeto. Uma regra de imports restritos garante que `instrumentation.ts` e o pacote de telemetria não importem `fastify` nem `pino`.
+
+O detalhamento de cada job, da detecção de mudanças, do versionamento e dos testes está em [pipeline.md](evidencias/04-pipeline/pipeline.md).
+
+### 4.4 Execuções
+
+As execuções da pipeline neste PR e na `main` estão listadas em [pipeline.md](evidencias/04-pipeline/pipeline.md#11-execuções-da-pipeline).
 
 ## 5. Refatorações
 
