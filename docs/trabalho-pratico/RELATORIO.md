@@ -270,7 +270,15 @@ _A preencher nos passos P5 (uma linha por PR de refatoração)._
 
 | PR | Técnica | Smell | TD | Testes | Cobertura | CI | Sonar |
 |---|---|---|---|---|---|---|---|
-| R1 ([evidência](evidencias/05-refatoracoes/R1-service-kit.md)), PR pendente | *Extract Function* + *Move Function* (novo pacote `service-kit`); construção separada do início (`buildApp` + `startService`) | *Duplicated Code* (boilerplate e leitura de header nos 4 serviços); sem seam de teste | TD-11, TD-17, TD-18 | 23 → 53 unitários (30 novos, incluindo 17 de caracterização de header); e2e 11/11 sem alteração | linhas 57,8% → 56,7% (descobertas 160 → 159); `service-kit` 100% | pendente | pendente |
+| R1 ([evidência](evidencias/05-refatoracoes/R1-service-kit.md)), [PR #6](https://github.com/IsilmeL/observabilidade/pull/6) | *Extract Function* + *Move Function* (novo pacote `service-kit`); construção separada do início (`buildApp` + `startService`) | *Duplicated Code* (boilerplate e leitura de header nos 4 serviços); sem seam de teste | TD-11, TD-17, TD-18 | 23 → 53 unitários (30 novos, incluindo 17 de caracterização de header); e2e 11/11 sem alteração | linhas 57,8% → 56,5% (descobertas 160 → 162, 3 delas nas URLs padrão mantidas iguais às da `main`); `service-kit` 100% | verde após uma correção: a 1ª execução reprovou no quality gate (3 × S5332 em linhas reescritas) | gate aprovado; código novo: 87,9% de cobertura, 0,0% de duplicação, 0 vulnerabilidades, 5 *code smells* S7503 (eram 12 na `main`) |
+
+**Figura 5.1:** checks do PR #6 (R1) no merge, todos aprovados.
+
+![Checks do PR #6 no merge](evidencias/screenshots/05-R1-checks.png)
+
+**Figura 5.2:** comentário do SonarQube Cloud no PR #6 (R1), com o quality gate aprovado.
+
+![Comentário do SonarQube Cloud no PR #6](evidencias/screenshots/05-R1-sonar-comentario.png)
 
 ## 6. Execução da pipeline em cada PR
 

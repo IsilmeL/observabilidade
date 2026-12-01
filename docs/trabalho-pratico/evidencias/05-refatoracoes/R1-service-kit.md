@@ -1,7 +1,7 @@
 # R1: service kit e app factory
 
 - **Branch:** `refactor/r1-service-kit`
-- **PR:** _pendente_
+- **PR:** [#6](https://github.com/IsilmeL/observabilidade/pull/6), integrado à `main` por squash no commit `fd92ba8`
 - **Dívidas tratadas:** TD-11, TD-17 e TD-18 ([registro](../02-leitura-de-codigo/divida-tecnica.md))
 
 ## 1. Técnicas (catálogo de Fowler, *Refactoring*, 2ª ed.)
@@ -51,11 +51,13 @@ Depois, `services/core-business/src/index.ts` inteiro:
 import { listenPort, startService } from '@proto/service-kit';
 import { buildApp } from './app.js';
 
-const app = buildApp({
-  agentAdapterUrl: process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003',
-});
+const AGENT_ADAPTER_URL = process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003';
+
+const app = buildApp({ agentAdapterUrl: AGENT_ADAPTER_URL });
 await startService(app, listenPort(process.env['PORT'], 3002));
 ```
+
+A linha da URL padrão é idêntica à da `main`. A seção 10 explica por quê.
 
 E `services/core-business/src/app.ts`:
 
@@ -123,18 +125,18 @@ As variáveis de ambiente (`*_URL` e `PORT`) agora só são lidas no `index.ts`,
 | `services/external-provider/src/app.test.ts` | 11 | 5 de caracterização de header (cenário e `x-attempt`) |
 | **Total** | **53** (antes: 23) | **30** |
 
-Cobertura unitária (`npm run test:coverage`, linhas):
+Cobertura unitária (`npm run test:coverage`, linhas), medida no commit integrado (`fd92ba8`):
 
 | Escopo | `main` | Este PR |
 |---|---|---|
 | service-kit | (não existia) | 100% |
-| api-gateway | 80,8% | 79,6% |
-| core-business | 92,6% | 92,0% |
-| agent-adapter | 86,7% | 84,9% |
+| api-gateway | 80,8% | 78,8% |
+| core-business | 92,6% | 91,0% |
+| agent-adapter | 86,7% | 83,3% |
 | external-provider | 87,9% | 88,5% |
-| Total (inclui o frontend, sem testes) | 57,8% (219/379) | 56,7% (208/367) |
+| Total (inclui o frontend, sem testes) | 57,8% (219/379) | 56,5% (210/372) |
 
-As linhas descobertas caíram de 160 para 159. O percentual total cai um pouco porque as linhas duplicadas removidas eram linhas cobertas, e porque o novo `index.ts` de cada serviço (3 ou 4 linhas: construir e iniciar) não roda em teste unitário. Antes, o `import()` dinâmico executava o módulo inteiro, inclusive o `listen`. Agora, o `startService` é testado uma vez, no `service-kit`.
+As linhas descobertas passaram de 160 para 162. O percentual cai porque as linhas duplicadas removidas eram linhas cobertas, e porque o novo `index.ts` de cada serviço (ler a URL padrão, construir o app e iniciar) não roda em teste unitário. Antes, o `import()` dinâmico executava o módulo inteiro, inclusive o `listen`. Agora, o `startService` é testado uma vez, no `service-kit`. Três das 162 linhas descobertas são as constantes de URL padrão, mantidas idênticas às da `main` no `index.ts` de três serviços (seção 10). Sem elas, seriam 159. No código novo, o SonarQube Cloud mede 87,9% de cobertura (seção 10).
 
 ## 7. Versões
 
@@ -169,33 +171,79 @@ As linhas descobertas caíram de 160 para 159. O percentual total cai um pouco p
  packages/otel-common/src/index.ts                  |   8 -
  packages/service-kit/package.json                  |  29 +++
  packages/service-kit/src/index.test.ts             | 112 +++++++++++
- packages/service-kit/src/index.ts                  |  62 ++++++
+ packages/service-kit/src/index.ts                  |  62 +++++++
  packages/service-kit/tsconfig.json                 |  10 +
  services/agent-adapter/Dockerfile                  |  11 +-
  services/agent-adapter/package.json                |   3 +-
  .../src/{index.test.ts => app.test.ts}             |  36 +++-
  services/agent-adapter/src/app.ts                  | 148 +++++++++++++++
- services/agent-adapter/src/index.ts                | 161 +---------------
+ services/agent-adapter/src/index.ts                | 159 +---------------
  services/api-gateway/Dockerfile                    |  11 +-
  services/api-gateway/package.json                  |   3 +-
  .../api-gateway/src/{index.test.ts => app.test.ts} |  58 +++++-
- services/api-gateway/src/app.ts                    |  95 ++++++++++
- services/api-gateway/src/index.ts                  | 104 +----------
+ services/api-gateway/src/app.ts                    |  98 ++++++++++
+ services/api-gateway/src/index.ts                  | 102 +---------
  services/core-business/Dockerfile                  |  11 +-
  services/core-business/package.json                |   3 +-
  .../src/{index.test.ts => app.test.ts}             |  41 +++-
  services/core-business/src/app.ts                  | 195 +++++++++++++++++++
- services/core-business/src/index.ts                | 208 +--------------------
+ services/core-business/src/index.ts                | 206 +--------------------
  services/external-provider/Dockerfile              |  11 +-
  services/external-provider/package.json            |   3 +-
  .../src/{index.test.ts => app.test.ts}             |  38 +++-
  services/external-provider/src/app.ts              |  66 +++++++
  services/external-provider/src/index.ts            |  86 +--------
  vitest.config.ts                                   |   5 +-
- 32 files changed, 975 insertions(+), 606 deletions(-)
+ 32 files changed, 975 insertions(+), 603 deletions(-)
 ```
 
 ## 10. CI e SonarQube Cloud
 
-- **Execução do CI:** _pendente_
-- **SonarQube Cloud no PR** (issues novas, cobertura e duplicação no código novo, quality gate): _pendente_
+### 10.1 Execuções da pipeline
+
+Cada push no PR dispara duas execuções do workflow `CI`: uma pelo evento `push` e outra pelo `pull_request`. O `version-check` só roda no `pull_request`, e o `release` e o `publish` só rodam na `main`.
+
+| Execução | Evento | Commit | Resultado |
+|---|---|---|---|
+| [46759867819](https://github.com/IsilmeL/observabilidade/actions/runs/46759867819) | push | `234d86c` | changes, quality, test, e2e amd64 e e2e arm64 passaram; **`sonar` falhou no quality gate** (seção 10.2) |
+| [46759875768](https://github.com/IsilmeL/observabilidade/actions/runs/46759875768) | pull_request | `234d86c` | version-check, changes, quality, test, e2e amd64 e e2e arm64 passaram; **`sonar` falhou no quality gate** |
+| [46762532921](https://github.com/IsilmeL/observabilidade/actions/runs/46762532921) | push | `be39c46` | todos os jobs executados passaram, inclusive o `sonar` |
+| [46762537945](https://github.com/IsilmeL/observabilidade/actions/runs/46762537945) | pull_request | `be39c46` | todos os jobs executados passaram, inclusive o `version-check` e o `sonar` |
+| [46764633810](https://github.com/IsilmeL/observabilidade/actions/runs/46764633810) | push na `main` (merge) | `fd92ba8` | changes, quality, test, sonar, e2e amd64, e2e arm64 e os quatro `publish` passaram. Foram publicadas as tags `1.0.2`, `latest` e `sha-fd92ba8` dos quatro serviços. O `version-check` e o `release` foram pulados, como esperado na `main` |
+
+![Checks do PR #6 no merge: 19 checks passaram](../screenshots/05-R1-checks.png)
+
+### 10.2 Quality gate reprovado na primeira execução
+
+Na primeira execução (commit `234d86c`), o gate falhou em uma única condição: *Vulnerabilities with severity Minor found (required < Minor)*. O gate não aceita nenhuma vulnerabilidade nova com severidade Minor ou maior no código novo. As outras condições passaram: cobertura de 85,4% e duplicação de 0,0% no código novo.
+
+As três vulnerabilidades eram a regra `typescript:S5332` (*Using http protocol is insecure*), na URL padrão `http://` do serviço seguinte, no `index.ts` de agent-adapter, api-gateway e core-business. Não eram achados novos: são as mesmas três ocorrências da análise inicial, classificadas como **intencionais** em [resultado.md](../03-analise-estatica-inicial/resultado.md). São nomes da rede interna do Compose, sem TLS entre containers, e podem ser sobrescritos por variável de ambiente. A refatoração reescreveu essas linhas, levando a URL para dentro da chamada a `buildApp` (`agentAdapterUrl: process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003'`). Por isso, o SonarQube Cloud deixou de associá-las às issues que já existiam na `main` e as contou como vulnerabilidades novas.
+
+**Correção** (commit `be39c46`, *Keep the downstream URL defaults identical to main*): em cada serviço, a linha da URL padrão voltou a ser idêntica à da `main` (`const AGENT_ADAPTER_URL = process.env['AGENT_ADAPTER_URL'] || 'http://agent-adapter:3003';`), e a constante é passada para `buildApp`. O SonarQube Cloud voltou a tratá-las como as mesmas issues já existentes, que continuam abertas e registradas na `main`. Nenhuma ocorrência foi suprimida com `NOSONAR` nem marcada como aceita, e o gate não mudou. O comportamento é o mesmo. O custo são três linhas a mais sem cobertura unitária (seção 6).
+
+### 10.3 Resultado final no PR
+
+Análise do commit `be39c46`:
+
+| Medida no código novo | Valor |
+|---|---|
+| Quality gate | **passou** |
+| Issues novas | 5 (*code smells*, nenhuma vulnerabilidade ou bug) |
+| Issues aceitas | 0 |
+| Riscos de dependência novos | 0 |
+| Security hotspots | 0 |
+| Cobertura | 87,9% (mínimo do gate: 80%) |
+| Duplicação | 0,0% (máximo do gate: 3%) |
+
+![Comentário do SonarQube Cloud no PR #6: quality gate aprovado](../screenshots/05-R1-sonar-comentario.png)
+
+As cinco issues novas são da regra `typescript:S7503` (*async function has no await*), severidade Minor. Não são código novo de fato: são os mesmos handlers que já tinham S7503 na `main`, movidos de `index.ts` para `app.ts` e para o `service-kit`. Na análise da `main` após o merge, o SonarQube Cloud fechou como corrigidas as 12 ocorrências de S7503 dos quatro `index.ts`, e restaram 5:
+
+| Onde | O que é | Antes (na `main`) | Classificação |
+|---|---|---|---|
+| `packages/service-kit/src/index.ts:26` | hook `onRequest` que nomeia o span pela rota | 4 cópias, uma por serviço | falso positivo ([resultado.md](../03-analise-estatica-inicial/resultado.md)): no Fastify, o hook é `async` ou recebe `done` |
+| `services/core-business/src/app.ts:72` e `:74` | `GET /jobs` e `POST /credits/reset` | os mesmos handlers | dívida cosmética ([resultado.md](../03-analise-estatica-inicial/resultado.md)); as rotas mudam em R3 (TD-02) |
+| `services/api-gateway/src/app.ts:51` | hook de API key e rate limit | o mesmo hook | falso positivo, pelo mesmo motivo do hook de rota. Não aparece na análise da v1.0.0 |
+| `services/agent-adapter/src/app.ts:70` | handler de `POST /execute` | o mesmo handler | cosmético: o `await` fica dentro do callback do span `call-external-agent`, cuja Promise o handler devolve. R4 reescreve esse handler. Não aparece na análise da v1.0.0 |
+
+As quatro ocorrências da rota `/health` desapareceram: a rota agora existe uma vez só, no `createService`, e é escrita sem `async` (`() => Promise.resolve({ status: 'ok' })`).
