@@ -76,3 +76,33 @@ describe('external-provider', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+// Characterization of x-simulate-scenario and x-attempt handling. Node.js joins repeated headers into
+// one string ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string,
+// the empty string and the missing header are observable.
+describe('external-provider: scenario and attempt headers', () => {
+  it('treats an empty scenario as the normal scenario', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': '' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('treats a repeated scenario header ("agent_error, agent_error") as the normal scenario', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'agent_error, agent_error' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('treats an empty x-attempt as attempt 1', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': '' });
+    expect(res.statusCode).toBe(429);
+  });
+
+  it('treats a non-numeric x-attempt as attempt 1', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': 'second' });
+    expect(res.statusCode).toBe(429);
+  });
+
+  it('reads a repeated x-attempt ("2, 2") by its leading number', async () => {
+    const res = await callProvider({ 'x-simulate-scenario': 'rate_limit', 'x-attempt': '2, 2' });
+    expect(res.statusCode).toBe(200);
+  });
+});

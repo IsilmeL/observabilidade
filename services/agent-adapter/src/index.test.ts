@@ -113,3 +113,32 @@ describe('agent-adapter', () => {
     expect(providerCalls).toHaveLength(0);
   });
 });
+
+// Characterization of x-simulate-scenario handling. Node.js joins repeated headers into one string
+// ("a, b"), so through HTTP (and app.inject) a handler never sees an array: only the string, the
+// empty string and the missing header are observable.
+describe('agent-adapter: x-simulate-scenario forwarding to the provider', () => {
+  async function forwardedScenario(headers: Record<string, string | string[]>) {
+    mode = 'ok';
+    const res = await app.inject({ method: 'POST', url: '/execute', headers, payload: execute });
+    expect(res.statusCode).toBe(200);
+    expect(providerCalls).toHaveLength(1);
+    return providerCalls[0]?.headers['x-simulate-scenario'];
+  }
+
+  it('forwards a plain value unchanged', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': 'normal' })).toBe('normal');
+  });
+
+  it('does not forward an empty value', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': '' })).toBeUndefined();
+  });
+
+  it('does not forward a missing header', async () => {
+    expect(await forwardedScenario({})).toBeUndefined();
+  });
+
+  it('forwards a repeated header as the joined string Node.js produces', async () => {
+    expect(await forwardedScenario({ 'x-simulate-scenario': ['normal', 'timeout'] })).toBe('normal, timeout');
+  });
+});
