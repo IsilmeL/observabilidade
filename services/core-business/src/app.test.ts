@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp } from './app.js';
+import { buildApp, creditCost } from './app.js';
 
 // Stands in for agent-adapter. Each test sets the status and body it should answer with.
-let adapterReply: { status: number; body: unknown } = { status: 200, body: {} };
+let adapterReply: { status: number; body: unknown; delayMs?: number } = { status: 200, body: {} };
 let adapterCalls: Array<Record<string, unknown>> = [];
 let adapterHeaders: Array<IncomingMessage['headers']> = [];
 const stub: Server = createServer((req, res) => {
@@ -15,8 +15,12 @@ const stub: Server = createServer((req, res) => {
   req.on('end', () => {
     adapterCalls.push(JSON.parse(body) as Record<string, unknown>);
     adapterHeaders.push(req.headers);
-    res.writeHead(adapterReply.status, { 'content-type': 'application/json' });
-    res.end(JSON.stringify(adapterReply.body));
+    const { status, body: replyBody, delayMs = 0 } = adapterReply;
+    setTimeout(() => {
+      if (res.destroyed) return;
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(replyBody));
+    }, delayMs);
   });
 });
 
@@ -201,6 +205,24 @@ describe('core-business: POST /jobs', () => {
     }
   });
 
+  it('fails the job with 502 and charges nothing when the adapter does not answer in time', async () => {
+    const { port } = stub.address() as AddressInfo;
+    const impatient = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}`, adapterTimeoutMs: 50 });
+    adapterReply = { ...completed(10), delayMs: 500 };
+    try {
+      const res = await impatient.inject({ method: 'POST', url: '/jobs', payload: job });
+      expect(res.statusCode).toBe(502);
+      expect(res.json()).toMatchObject({
+        status: 'FAILED',
+        creditsConsumed: 0,
+        error: 'The operation was aborted due to timeout',
+      });
+      expect(await balance()).toBe(1000);
+    } finally {
+      await impatient.close();
+    }
+  });
+
   it('keeps failed jobs in the history, newest first, with their error', async () => {
     adapterReply = completed(10);
     const ok = (await app.inject({ method: 'POST', url: '/jobs', payload: job })).json() as { jobId: string };
@@ -260,5 +282,15 @@ describe('core-business: x-simulate-scenario forwarding to the adapter', () => {
 
   it('forwards a repeated header as the joined string Node.js produces', async () => {
     expect(await forwardedScenario({ 'x-simulate-scenario': ['normal', 'timeout'] })).toBe('normal, timeout');
+  });
+});
+
+describe('creditCost', () => {
+  it('charges one credit per started block of 10 tokens', () => {
+    expect(creditCost(0)).toBe(0);
+    expect(creditCost(1)).toBe(1);
+    expect(creditCost(10)).toBe(1);
+    expect(creditCost(11)).toBe(2);
+    expect(creditCost(850)).toBe(85);
   });
 });
