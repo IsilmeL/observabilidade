@@ -4,7 +4,7 @@
 - **Commit verificado:** `41903e5` (`Release 1.0.0`), o mesmo apontado pela tag `v1.0.0`
 - **Ambiente:** Linux/WSL2 (x86_64), Docker Engine 29.10.1, Node.js 24.22.3
 
-> Esta verificação foi feita **apenas no WSL2**. A execução no MacBook Neo (arm64, 8 GB), alvo obrigatório do CLAUDE.md, foi validada em 30/11/2026 sobre o mesmo código. O registro está na seção *Status* do README. A versão 1.0.0 mudou apenas os campos `version` dos `package.json` em relação àquele código.
+> Esta verificação foi feita **apenas no WSL2**. A execução no MacBook Neo (arm64, 8 GB), alvo obrigatório do projeto, foi validada em 30/11/2026 sobre o mesmo código. O registro está na seção *Status* do README. A versão 1.0.0 mudou apenas os campos `version` dos `package.json` em relação àquele código.
 
 ## 1. Build e verificação de tipos
 
