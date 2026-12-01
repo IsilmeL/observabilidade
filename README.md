@@ -50,13 +50,31 @@ Job names and IDs live only in traces and logs. No metric label carries them, so
 
 ## Quick start
 
-Requirements: Node.js 24 (`nvm install` reads `.nvmrc`) and Docker with Compose v2. On macOS, give Docker's VM at least 3 GB of memory.
+Requirements: Node.js 24 (`nvm install` reads `.nvmrc`) and Docker with Compose v2. On macOS, give Docker's VM **4 GB** of memory. [RUNBOOK.md](RUNBOOK.md#1-prerequisites-once-per-machine) sets this up with Colima.
+
+One command does everything:
+
+```bash
+npm run stack           # Node 24 + npm ci + Docker (starts Colima on macOS) + containers + frontend
+```
+
+It runs `scripts/stack.sh`, which you can also call directly. Other commands:
+
+| Command | Does |
+|---|---|
+| `npm run stack:backend` | Everything except the frontend |
+| `npm run stack:status` | Container health, memory per container and the URLs |
+| `npm run stack:down` | Stops the containers. `bash scripts/stack.sh down --vm` also stops Colima |
+
+Or step by step:
 
 ```bash
 nvm install && npm ci                        # once per machine
 docker compose up -d --build                 # backend + collector + Grafana
 npm run dev --workspace=services/frontend    # frontend on the host
 ```
+
+In Claude Code, the `stack` skill (`.claude/skills/stack/`) runs the same script and checks the telemetry.
 
 - Frontend: http://localhost:5173. Use `localhost`, not `127.0.0.1` (CORS).
 - Grafana: http://localhost:3000 → **Dashboards → Agent Portal**. No login needed.
@@ -98,6 +116,8 @@ Choose a scenario in the frontend or send the `x-simulate-scenario` header:
 ├── infra/
 │   ├── otel-collector-config.yaml
 │   └── grafana/              # dashboard provider + dashboard JSON
+├── scripts/stack.sh          # one-command start / stop / status (npm run stack)
+├── .claude/skills/stack/     # Claude Code skill that drives scripts/stack.sh
 ├── docker-compose.yml
 ├── RUNBOOK.md                # how to run, demo and troubleshoot
 └── CLAUDE.md                 # project rules (portability, memory limits, OpenTelemetry)
@@ -108,7 +128,7 @@ Choose a scenario in the frontend or send the `x-simulate-scenario` header:
 - **Telemetry starts before the app.** Each service runs `node --import ./dist/instrumentation.js ./dist/index.js`. With ESM, static imports load before any code runs, so initializing telemetry inside `index.ts` would be too late to instrument Fastify and pino.
 - **gRPC for services, HTTP for the browser.** Backend services export OTLP over gRPC to `:4317`. Browsers can't speak gRPC, so the frontend exports to the collector's HTTP receiver on `:4318`, which has CORS enabled.
 - **One span per request per service.** The HTTP server span is named after the route (`POST /jobs`) by a small helper. Framework hook and handler spans are left out, so a job is about 14 spans instead of 26.
-- **Memory budget.** Every Node.js container has a 256 MiB limit and a 192 MiB V8 heap, the collector has 256 MiB and `otel-lgtm` has 1 GiB. That's about 2.3 GiB in the worst case.
+- **Memory budget.** Every Node.js container has a 256 MiB limit and a 192 MiB V8 heap (they idle at about 50 MiB). The collector has 384 MiB, with its `memory_limiter` at 300 MiB, and `otel-lgtm` has 1.5 GiB. That's about 2.9 GiB in the worst case, which fits in a 4 GiB Docker VM. On the 8 GB MacBook, about a third of the RAM is still free with the stack under load.
 - **Portable images.** Every image is multi-arch and no `platform` is pinned, so each machine builds natively (arm64 on the Mac, amd64 on the PC).
 
 ## Not for production
@@ -121,4 +141,11 @@ This is a local prototype:
 
 ## Status
 
-Developed and tested on Linux/WSL2 (x86_64). Validation on the MacBook Neo (arm64, 8 GB) is pending. See the **Infrastructure** dashboard for memory headroom there.
+Runs on both target platforms:
+
+| Platform | Docker | Result |
+|---|---|---|
+| Linux/WSL2 (x86_64) | Docker Engine | Developed and tested here |
+| MacBook Neo (arm64, 8 GB), macOS 26 | Colima, 4 CPUs / 4 GiB VM | Validated on 2026-11-30. All images build natively for arm64 and every container is healthy. A job's trace crosses all four services (14 spans), and its logs carry `trace_id` and `span_id`. Under a 30-job burst, `lgtm` peaked at about 1.2 GiB, the collector at about 245 MiB with no refused data, and the Mac still had about 36% of its RAM free |
+
+The 1.5 GiB `lgtm` and 384 MiB collector limits were set on the Mac: under that burst `lgtm` went past the earlier 1 GiB limit. The **Infrastructure** dashboard shows the current headroom.

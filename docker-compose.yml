@@ -9,7 +9,8 @@ services:
       # Agent Portal dashboards (Job Inspector, SRE Overview), provisioned at startup.
       - ./infra/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-portal.yaml:ro
       - ./infra/grafana/dashboards:/otel-lgtm/agent-portal-dashboards:ro
-    mem_limit: 1g
+    # Grafana, Tempo, Loki and Prometheus share this limit; ~850 MiB idle after a job.
+    mem_limit: 1536m
     networks:
       - obs
 
@@ -26,7 +27,8 @@ services:
       - "4317:4317" # OTLP gRPC (backend services)
       - "4318:4318" # OTLP HTTP (browser)
       - "13133:13133" # health_check
-    mem_limit: 256m
+    # memory_limiter (300 MiB) in otel-collector-config.yaml must stay below this.
+    mem_limit: 384m
     depends_on:
       - lgtm
     networks:

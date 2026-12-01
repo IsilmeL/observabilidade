@@ -41,9 +41,10 @@ receivers:
 
 processors:
   memory_limiter:
+    # Container limit is 384 MiB (docker-compose.yml); leave ~80 MiB for non-heap memory.
     check_interval: 1s
-    limit_mib: 200
-    spike_limit_mib: 50
+    limit_mib: 300
+    spike_limit_mib: 75
   batch: {}
 
 exporters:

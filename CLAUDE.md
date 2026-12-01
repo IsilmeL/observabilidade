@@ -8,7 +8,7 @@ Regras obrigatórias para todo o desenvolvimento neste projeto.
 - **Compatibilidade secundária:** o projeto também deve rodar em Linux x86_64 (WSL2 no Windows). Funcionar apenas no WSL2 não basta para considerar que roda no MacBook.
 - Monorepo **Node.js 24** com TypeScript estrito usando npm workspaces (`packages/*` e `services/*`). A versão é a mesma no host e nos containers: mantenha o `.nvmrc`, o `engines.node` do `package.json` e as imagens base dos Dockerfiles na versão 24.
 - Todos os pacotes e serviços usam **ESM**: `"type": "module"` no `package.json`, `module` e `moduleResolution` como `NodeNext` no `tsconfig`, e imports relativos com extensão `.js`. Não use `require`.
-- Limites rígidos de RAM no `docker-compose.yml`: máximo `256M` por container Node.js (`NODE_OPTIONS="--max-old-space-size=192"`) e `1G` para o container `grafana/otel-lgtm`.
+- Limites rígidos de RAM no `docker-compose.yml`: máximo `256M` por container Node.js (`NODE_OPTIONS="--max-old-space-size=192"`), `384M` para o `otel-collector` (com `memory_limiter` em 300 MiB) e `1536M` para o container `grafana/otel-lgtm`. A soma (~2,9 GiB) exige uma VM do Docker com 4 GiB no macOS.
 - O `frontend` (Vite + React) NÃO roda dentro do Docker para economizar memória; ele roda localmente no host (`npm run dev --workspace=services/frontend`).
 - Framework HTTP padrão para todos os serviços backend: Fastify.
 

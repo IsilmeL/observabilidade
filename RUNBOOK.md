@@ -1,6 +1,8 @@
 # Agent Portal: running and visualizing the prototype
 
-Step by step: start the stack, open the frontend, generate traffic, and follow it through traces, logs and metrics in Grafana. Works on the MacBook Neo (arm64) and on Linux/WSL2 (x86_64).
+Step by step: start the stack, open the frontend, generate traffic, and follow it through traces, logs and metrics in Grafana. Works on the MacBook Neo (arm64, validated with Colima) and on Linux/WSL2 (x86_64).
+
+**Short version:** after the one-time setup in step 1, run `npm run stack` and open http://localhost:5173.
 
 ## What runs where
 
@@ -22,14 +24,47 @@ Request path: `frontend → api-gateway → core-business → agent-adapter → 
 **Node.js 24** through [nvm](https://github.com/nvm-sh/nvm). The version is pinned in `.nvmrc`.
 
 **Docker** with Compose v2:
-- **macOS:** Docker Desktop, OrbStack or Colima. Give the Docker VM **at least 3 GB of memory**. The containers are capped at about 2.3 GB in total, and the VM needs some on top.
+- **macOS:** Colima (recommended, and what the MacBook setup was validated with), OrbStack or Docker Desktop. Give the Docker VM **4 GB of memory**. The containers are capped at about 2.9 GB in total, and the VM needs some on top.
 - **WSL2:** Docker Engine installed inside the Ubuntu distro, with your user in the `docker` group.
 
-Check:
+### macOS with Homebrew
+
+```bash
+brew install nvm colima docker docker-compose docker-buildx
+```
+
+nvm from Homebrew needs two extra steps. Create its folder, then add these lines to `~/.zshrc` and open a new terminal:
+
+```bash
+mkdir -p ~/.nvm
+```
+
+```bash
+export NVM_DIR="$HOME/.nvm"
+[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
+```
+
+Let Docker find the Compose and Buildx plugins installed by Homebrew. If `~/.docker/config.json` already exists, add only the `cliPluginsExtraDirs` key:
+
+```bash
+mkdir -p ~/.docker
+printf '{\n  "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]\n}\n' > ~/.docker/config.json
+```
+
+You don't need to create the Colima VM by hand: `npm run stack` (step 3) creates it with 4 CPUs, 4 GiB of memory and a 40 GiB disk. To create it yourself:
+
+```bash
+colima start --cpu 4 --memory 4 --disk 40 --vm-type vz --mount-type virtiofs
+```
+
+Colima doesn't start on its own after a reboot. `npm run stack` starts it, or run `brew services start colima` to start it at login. To resize an existing VM: `colima stop && colima start --memory 4`.
+
+### Check
 
 ```bash
 node --version            # v24.x
 docker compose version    # v2 or later
+docker info --format '{{.MemTotal}}'   # about 4 GB (a 4 GiB VM reports ~4.09e9)
 ```
 
 ## 2. First-time setup
@@ -52,6 +87,23 @@ npm ci                    # installs all workspaces (the frontend runs on the ho
 Run `npm ci` separately on each machine. Never copy `node_modules` between the Mac and the PC: native packages differ per platform.
 
 ## 3. Start the backend
+
+### One command (steps 3 and 4)
+
+```bash
+npm run stack
+```
+
+`scripts/stack.sh up` does, in order:
+1. Loads Node 24 through nvm if needed.
+2. Runs `npm ci` when `node_modules` is missing or older than `package-lock.json`.
+3. Starts Docker if it's down: on macOS it starts or creates the Colima VM (`COLIMA_CPU`, `COLIMA_MEMORY` and `COLIMA_DISK` override 4 / 4 / 40). It warns if Docker has less than 4 GiB.
+4. Runs `docker compose up -d --build --wait` and checks the gateway, Grafana and the collector.
+5. Starts the frontend in the foreground. Ctrl+C stops only the frontend. It skips this if port 5173 already answers.
+
+Use `npm run stack:backend` to skip the frontend, and `npm run stack:status` to see container health, memory per container and which URLs answer. The script works on macOS and Linux/WSL2. On WSL2, start Docker yourself first.
+
+### Step by step
 
 ```bash
 docker compose up -d --build
@@ -213,7 +265,7 @@ Everything in it comes from the job's trace and logs. **Metrics never identify a
 **Agent Portal · Infrastructure:** resource use against the limits that matter on the MacBook. It refreshes every 10 s.
 
 - **Machine RAM (GiB)** box at the top: the physical computer's RAM, 8 by default for the MacBook Neo. Change it when budgeting for another machine.
-- **Stack vs. machine limits:** the machine's CPUs and memory, and how much of the machine's memory is in use. Also the stack's current memory and the sum of its container limits (about 2.3 GiB). **Stack limits / Machine RAM** is the worst case if every container reached its limit; keep it in the green.
+- **Stack vs. machine limits:** the machine's CPUs and memory, and how much of the machine's memory is in use. Also the stack's current memory and the sum of its container limits (about 2.9 GiB). **Stack limits / Machine RAM** is the worst case if every container reached its limit; keep it in the green.
 - **Per container:** memory used against each container's limit (100% means the container is killed), memory and CPU per container over time, and network traffic. Filter with **Container**.
 - **Node.js runtime:** V8 heap used against its limit, event-loop delay and utilization, and GC time per service. Filter with **Node service**.
 - **Machine:** CPU utilization, memory by state and load average against the CPU count.
@@ -234,7 +286,8 @@ The dashboard JSON lives in `infra/grafana/dashboards/`. Grafana reloads it ever
 
 ```bash
 # Frontend: Ctrl+C in its terminal
-docker compose down        # stops and removes the containers
+npm run stack:down         # = docker compose down: stops and removes the containers
+bash scripts/stack.sh down --vm   # macOS: also stops Colima and frees its 4 GiB
 ```
 
 `otel-lgtm` keeps no data between runs: `docker compose down` erases all traces, logs and metrics. Credits and job history live in memory, so they also reset when the services restart. To restart without rebuilding, use `docker compose up -d`.
@@ -250,7 +303,11 @@ docker compose down        # stops and removes the containers
 | No `agent-portal-frontend` spans in Tempo | In the browser's DevTools → Network, the request to `:3001` should carry a `traceparent` header. Hard-reload the page |
 | `rate()` or `increase()` shows 0 right after a restart | Prometheus needs two samples of a counter, so the first event after a restart doesn't show up. Run the load test again |
 | Old and new histogram buckets mixed | Series from containers that ran before a restart. They age out of 5-minute queries within minutes |
-| `lgtm` restarts on the Mac | Probably out of memory. Check with `docker stats --no-stream`. `lgtm` uses about 750 MiB of its 1 GiB after a few minutes of traffic. `docker compose restart lgtm` frees it, but erases its data |
+| `lgtm` restarts on the Mac | Probably out of memory. Check with `npm run stack:status`. On the MacBook, `lgtm` sits around 1.0–1.2 GiB of its 1.5 GiB under traffic. `docker compose restart lgtm` frees it, but erases its data |
+| `stack.sh` warns that Docker has less than 4 GiB | The VM is too small for the stack's limits (about 2.9 GiB). Colima: `colima stop && colima start --memory 4`. Docker Desktop / OrbStack: raise the memory in their settings |
+| `docker: unknown command: compose` on macOS | Docker can't find the Homebrew plugins. Add `cliPluginsExtraDirs` to `~/.docker/config.json` (step 1) |
+| `command not found: node` in a new terminal | nvm isn't loaded by `~/.zshrc`. Add the two nvm lines from step 1. `npm run stack` loads nvm by itself, but `npm` must already work |
+| The collector logs `memory usage is above soft limit` / refuses data | Its `memory_limiter` (300 MiB) is protecting the 384 MiB container. Telemetry sent while it's over the limit is dropped. Lower the traffic, or raise both values together in `docker-compose.yml` and `infra/otel-collector-config.yaml` |
 | The Agent Portal dashboards are missing | `docker compose up -d lgtm` mounts them on start. Check `docker compose logs lgtm` for provisioning errors |
 | Job Inspector shows "No data" | Check the Trace ID box. The time range must include the job; widen it to 3 h if the job is older |
 | SRE Overview panels are empty | They need traffic in the selected range. Run the load test a few times |

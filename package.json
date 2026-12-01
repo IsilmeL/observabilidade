@@ -10,6 +10,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "stack": "bash scripts/stack.sh up",
+    "stack:backend": "bash scripts/stack.sh up --no-frontend",
+    "stack:status": "bash scripts/stack.sh status",
+    "stack:down": "bash scripts/stack.sh down",
     "build": "npm run build --if-present --workspace=packages && npm run build --if-present --workspace=services",
     "typecheck": "npm run typecheck --if-present --workspaces"
   },
