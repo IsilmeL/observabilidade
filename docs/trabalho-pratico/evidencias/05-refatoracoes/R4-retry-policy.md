@@ -1,7 +1,7 @@
 # R4: política de retry do adapter
 
 - **Branch:** `refactor/r4-retry-policy`
-- **PR:** _pendente_
+- **PR:** [#9](https://github.com/IsilmeL/observabilidade/pull/9)
 - **Dívidas tratadas:** TD-15, TD-06 (parcial) e TD-14 (parcial) ([registro](../02-leitura-de-codigo/divida-tecnica.md))
 
 ## 1. Técnicas (catálogo de Fowler, *Refactoring*, 2ª ed.)
@@ -166,5 +166,24 @@ Só o código do `agent-adapter` mudou. Os outros três serviços também sobem 
 
 ## 9. CI e SonarQube Cloud
 
-- **Execução do CI:** _pendente_
-- **SonarQube Cloud no PR** (issues novas, cobertura e duplicação no código novo, quality gate): _pendente_
+### 9.1 Execuções da pipeline
+
+Cada push no PR dispara duas execuções do workflow `CI`: uma pelo evento `push` e outra pelo `pull_request`. O `version-check` só roda no `pull_request`, e o `release` e o `publish` só rodam na `main`.
+
+| Execução | Evento | Commit | Resultado |
+|---|---|---|---|
+| [46773268877](https://github.com/IsilmeL/observabilidade/actions/runs/46773268877) | push | `36a365d` | changes, quality, test, sonar, e2e amd64 e e2e arm64 passaram |
+| [46773389609](https://github.com/IsilmeL/observabilidade/actions/runs/46773389609) | pull_request | `36a365d` | version-check, changes, quality, test, sonar, e2e amd64 e e2e arm64 passaram |
+
+Todas as verificações passaram na primeira execução. A suíte e2e, sem alteração, passou com a stack inteira nos dois runners, incluindo os testes de telemetria (trace pelos quatro serviços, evento `retrying_external_agent` e logs com `trace_id` e `span_id`). O `version-check` aceitou os quatro serviços em 1.0.3.
+
+### 9.2 SonarQube Cloud no PR
+
+| Medida no código novo | Valor |
+|---|---|
+| Quality gate | **passou** |
+| Issues novas | 0 |
+| Issues aceitas | 0 |
+| Security hotspots | 0 |
+| Cobertura | 100,0% (mínimo do gate: 80%) |
+| Duplicação | 0,0% (máximo do gate: 3%) |
