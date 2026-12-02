@@ -12,6 +12,8 @@ interface ProviderCall {
 
 // Stands in for external-provider. The mode decides each answer from the x-attempt header.
 let mode: ProviderMode = 'ok';
+// When set, overrides the mode: the status to answer on each attempt (200 after the list ends).
+let statusByAttempt: number[] | undefined;
 let providerCalls: ProviderCall[] = [];
 const stub: Server = createServer((req, res) => {
   let raw = '';
@@ -25,6 +27,7 @@ const stub: Server = createServer((req, res) => {
     let status = 200;
     if (mode === 'always_500') status = 500;
     if (mode === 'rate_limit_then_ok' && attempt === '1') status = 429;
+    if (statusByAttempt) status = statusByAttempt[Number(attempt) - 1] ?? 200;
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(
       JSON.stringify(
@@ -48,6 +51,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   providerCalls = [];
+  statusByAttempt = undefined;
 });
 
 afterAll(async () => {
@@ -110,6 +114,66 @@ describe('agent-adapter', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(providerCalls).toHaveLength(0);
+  });
+});
+
+// Characterization of POST /execute before the retry loop is extracted (R4): requests sent to the
+// provider, the retry decisions and the responses, pinned against the original handler.
+describe('agent-adapter: POST /execute', () => {
+  const run = () => app.inject({ method: 'POST', url: '/execute', payload: execute });
+
+  it('sends the provider task_id, system_instruction, user_payload and max_tokens as JSON', async () => {
+    mode = 'ok';
+    await run();
+    expect(Object.keys(providerCalls[0]?.body ?? {})).toEqual(['task_id', 'system_instruction', 'user_payload', 'max_tokens']);
+    expect(providerCalls[0]?.headers['content-type']).toBe('application/json');
+  });
+
+  it('retries a 504 once and fails with 502 and the last status after two attempts', async () => {
+    statusByAttempt = [504, 504];
+    const res = await run();
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({ error: 'External provider failed with status 504', providerStatus: 504 });
+    expect(providerCalls.map((c) => c.headers['x-attempt'])).toEqual(['1', '2']);
+  });
+
+  it('retries a 429 once and fails with 429 when the second attempt is also rate limited', async () => {
+    statusByAttempt = [429, 429];
+    const res = await run();
+    expect(res.json()).toEqual({ error: 'External provider failed with status 429', providerStatus: 429 });
+    expect(providerCalls).toHaveLength(2);
+  });
+
+  it('returns the second attempt status when a retry fails with a non-retryable status', async () => {
+    statusByAttempt = [504, 500];
+    const res = await run();
+    expect(res.json()).toEqual({ error: 'External provider failed with status 500', providerStatus: 500 });
+    expect(providerCalls).toHaveLength(2);
+  });
+
+  it('does not retry a 400', async () => {
+    statusByAttempt = [400];
+    const res = await run();
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({ error: 'External provider failed with status 400', providerStatus: 400 });
+    expect(providerCalls).toHaveLength(1);
+  });
+
+  it('answers 502 with a null status, without retrying, when the provider is unreachable', async () => {
+    // A port that was just free: the connection is refused.
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
+    const { port } = closed.address() as AddressInfo;
+    await new Promise<void>((resolve) => closed.close(() => resolve()));
+
+    const unreachable = buildApp({ externalProviderUrl: `http://127.0.0.1:${port}` });
+    try {
+      const res = await unreachable.inject({ method: 'POST', url: '/execute', payload: execute });
+      expect(res.statusCode).toBe(502);
+      expect(res.json()).toEqual({ error: 'External provider unreachable', providerStatus: null });
+    } finally {
+      await unreachable.close();
+    }
   });
 });
 

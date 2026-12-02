@@ -1,12 +1,8 @@
 import { metrics, SpanStatusCode, trace } from '@proto/otel-common';
 import { createService, readHeader, type Service } from '@proto/service-kit';
+import { callProviderWithRetry, PROVIDER_RETRY_POLICY } from './provider-retry.js';
 
 export const SERVICE_NAME = 'agent-adapter';
-// Each provider attempt takes at most 1100 + 1800 ms (timeout scenario).
-const PROVIDER_TIMEOUT_MS = 5000;
-const RETRY_DELAY_MS = 200;
-const MAX_ATTEMPTS = 2;
-const RETRYABLE_STATUSES = new Set([429, 504]);
 
 const SYSTEM_INSTRUCTIONS = {
   summarizer: 'You are a summarization agent. Produce a concise, faithful summary of the input.',
@@ -85,57 +81,43 @@ export function buildApp(deps: AppDeps): Service {
 
       return tracer.startActiveSpan('call-external-agent', async (span) => {
         try {
-          let lastStatus: number | null = null;
-          for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            span.setAttribute('agent.attempts', attempt);
-            const headers: Record<string, string> = {
-              'content-type': 'application/json',
-              'x-attempt': String(attempt),
-            };
-            if (scenario) headers['x-simulate-scenario'] = scenario;
+          const result = await callProviderWithRetry(
+            { url: `${deps.externalProviderUrl}/v1/agent/run`, body: JSON.stringify(providerRequest), scenario },
+            PROVIDER_RETRY_POLICY,
+            {
+              fetch: (url, init) => fetch(url, init),
+              sleep,
+              onRetry: (attempt, status) => {
+                span.addEvent('retrying_external_agent', { attempt, status });
+                retriesCounter.add(1, { status_code: String(status) });
+                request.log.warn({ jobId, attempt, status }, 'retrying external agent');
+              },
+            },
+          );
+          span.setAttribute('agent.attempts', result.attempts);
+          if (result.lastStatus !== null) span.setAttribute('agent.provider.status_code', result.lastStatus);
 
-            let res: Response;
-            try {
-              res = await fetch(`${deps.externalProviderUrl}/v1/agent/run`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify(providerRequest),
-                signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-              });
-            } catch (err) {
-              span.recordException(err as Error);
-              span.setStatus({ code: SpanStatusCode.ERROR, message: 'provider unreachable' });
-              request.log.error({ err, jobId, attempt }, 'external provider unreachable');
-              return reply.code(502).send({ error: 'External provider unreachable', providerStatus: null });
-            }
-
-            lastStatus = res.status;
-            span.setAttribute('agent.provider.status_code', res.status);
-
-            if (res.ok) {
-              const body = (await res.json()) as ProviderSuccess;
-              request.log.info({ jobId, attempt, tokensUsed: body.usage.tokens_used }, 'agent executed');
-              return reply.code(200).send({
-                output: body.output,
-                tokensUsed: body.usage.tokens_used,
-                steps: body.usage.steps,
-              });
-            }
-
-            await res.body?.cancel();
-            if (!RETRYABLE_STATUSES.has(res.status) || attempt === MAX_ATTEMPTS) break;
-
-            span.addEvent('retrying_external_agent', { attempt, status: res.status });
-            retriesCounter.add(1, { status_code: String(res.status) });
-            request.log.warn({ jobId, attempt, status: res.status }, 'retrying external agent');
-            await sleep(RETRY_DELAY_MS);
+          if (result.kind === 'unreachable') {
+            span.recordException(result.error as Error);
+            span.setStatus({ code: SpanStatusCode.ERROR, message: 'provider unreachable' });
+            request.log.error({ err: result.error, jobId, attempt: result.attempts }, 'external provider unreachable');
+            return reply.code(502).send({ error: 'External provider unreachable', providerStatus: null });
+          }
+          if (result.kind === 'provider_failed') {
+            span.setStatus({ code: SpanStatusCode.ERROR, message: `provider returned ${result.lastStatus}` });
+            request.log.error({ jobId, providerStatus: result.lastStatus }, 'external agent failed');
+            return reply.code(502).send({
+              error: `External provider failed with status ${result.lastStatus}`,
+              providerStatus: result.lastStatus,
+            });
           }
 
-          span.setStatus({ code: SpanStatusCode.ERROR, message: `provider returned ${lastStatus}` });
-          request.log.error({ jobId, providerStatus: lastStatus }, 'external agent failed');
-          return reply.code(502).send({
-            error: `External provider failed with status ${lastStatus}`,
-            providerStatus: lastStatus,
+          const body = (await result.response.json()) as ProviderSuccess;
+          request.log.info({ jobId, attempt: result.attempts, tokensUsed: body.usage.tokens_used }, 'agent executed');
+          return reply.code(200).send({
+            output: body.output,
+            tokensUsed: body.usage.tokens_used,
+            steps: body.usage.steps,
           });
         } finally {
           span.end();
