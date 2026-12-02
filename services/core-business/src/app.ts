@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { metrics, SpanStatusCode, trace } from '@proto/otel-common';
 import { createService, readHeader, type Service } from '@proto/service-kit';
+import { CreditLedger } from './credit-ledger.js';
+import { JobHistory } from './job-history.js';
 
 export const SERVICE_NAME = 'core-business';
 // The adapter can take ~6 s in the timeout scenario (two provider attempts plus the retry delay).
 const ADAPTER_TIMEOUT_MS = 10_000;
-const INITIAL_BALANCE = 1000;
 const MIN_BALANCE = 50;
-const HISTORY_SIZE = 50;
 const AGENT_TYPES = ['summarizer', 'code-reviewer', 'extractor'] as const;
 
 type AgentType = (typeof AGENT_TYPES)[number];
@@ -19,7 +19,7 @@ interface JobBody {
   inputData: string;
 }
 
-interface JobRecord {
+export interface JobRecord {
   jobId: string;
   jobName: string;
   agentType: AgentType;
@@ -44,6 +44,10 @@ export interface AppDeps {
   agentAdapterUrl: string;
   /** How long to wait for agent-adapter before failing the job (default ADAPTER_TIMEOUT_MS). */
   adapterTimeoutMs?: number;
+  /** The credit balance (default: a new ledger with the initial balance). */
+  ledger?: CreditLedger;
+  /** The recent jobs that GET /jobs lists (default: a new, empty history). */
+  history?: JobHistory<JobRecord>;
 }
 
 /** What identifies a job on its spans, its record and its log lines. */
@@ -75,9 +79,6 @@ const durationHistogram = meter.createHistogram('agent_job_duration', {
   advice: { explicitBucketBoundaries: DURATION_BUCKETS_MS },
 });
 
-let balance = INITIAL_BALANCE;
-const history: JobRecord[] = [];
-
 const isAgentType = (value: string): value is AgentType => (AGENT_TYPES as readonly string[]).includes(value);
 
 /** Credits a job costs: one per started block of 10 tokens. */
@@ -86,15 +87,16 @@ export function creditCost(tokensUsed: number): number {
 }
 
 /** Checks the agent type and the minimum balance. Returns why the job is rejected, or null. */
-function validateJob(jobId: string, agentType: string): Rejection | null {
+function validateJob(ledger: CreditLedger, jobId: string, agentType: string): Rejection | null {
   return tracer.startActiveSpan('validate-job-and-credits', (span): Rejection | null => {
     try {
+      const { balance } = ledger;
       span.setAttributes({ 'job.id': jobId, 'credits.balance': balance });
       if (!isAgentType(agentType)) {
         span.setStatus({ code: SpanStatusCode.ERROR, message: 'unknown agentType' });
         return { code: 400, error: `Unknown agentType '${agentType}'` };
       }
-      if (balance < MIN_BALANCE) {
+      if (!ledger.canStart(MIN_BALANCE)) {
         span.setStatus({ code: SpanStatusCode.ERROR, message: 'insufficient credits' });
         return { code: 422, error: `Insufficient credits: ${balance} available, ${MIN_BALANCE} required` };
       }
@@ -139,7 +141,7 @@ function callAgentAdapter(
 }
 
 /** Charges a completed job (never more than the balance) and builds its record. A failed job costs nothing. */
-function settleCredits(job: JobContext, outcome: AdapterOutcome): SettledJob {
+function settleCredits(ledger: CreditLedger, job: JobContext, outcome: AdapterOutcome): SettledJob {
   const { jobId, jobName, agentType, traceId } = job;
   return tracer.startActiveSpan('settle-credits', (span): SettledJob => {
     try {
@@ -148,18 +150,17 @@ function settleCredits(job: JobContext, outcome: AdapterOutcome): SettledJob {
       span.setAttributes({ 'job.id': jobId, 'job.name': jobName, 'job.agent_type': agentType });
       if (outcome.ok) {
         // Concurrent jobs can pass validation together, so never take more than is left.
-        const creditsConsumed = Math.min(creditCost(outcome.result.tokensUsed), balance);
-        balance -= creditsConsumed;
+        const creditsConsumed = ledger.charge(creditCost(outcome.result.tokensUsed));
         tokensCounter.add(outcome.result.tokensUsed, { agent_type: agentType });
         span.setAttributes({
           'job.status': 'COMPLETED',
           'job.tokens_used': outcome.result.tokensUsed,
           'credits.consumed': creditsConsumed,
-          'credits.balance': balance,
+          'credits.balance': ledger.balance,
         });
         return { ...base, status: 'COMPLETED', creditsConsumed };
       }
-      span.setAttributes({ 'job.status': 'FAILED', 'credits.consumed': 0, 'credits.balance': balance });
+      span.setAttributes({ 'job.status': 'FAILED', 'credits.consumed': 0, 'credits.balance': ledger.balance });
       span.recordException(outcome.error);
       span.setStatus({ code: SpanStatusCode.ERROR, message: outcome.error.message });
       return { ...base, status: 'FAILED', creditsConsumed: 0, error: outcome.error.message };
@@ -170,10 +171,9 @@ function settleCredits(job: JobContext, outcome: AdapterOutcome): SettledJob {
 }
 
 /** Adds the finished job to the history (newest first, capped) and to the job metrics. */
-function recordOutcome(job: SettledJob, durationMs: number): JobRecord {
+function recordOutcome(history: JobHistory<JobRecord>, job: SettledJob, durationMs: number): JobRecord {
   const record: JobRecord = { ...job, durationMs };
-  history.unshift(record);
-  if (history.length > HISTORY_SIZE) history.length = HISTORY_SIZE;
+  history.add(record);
   jobsCounter.add(1, { agent_type: record.agentType, status: record.status });
   durationHistogram.record(durationMs, { agent_type: record.agentType });
   return record;
@@ -181,13 +181,15 @@ function recordOutcome(job: SettledJob, durationMs: number): JobRecord {
 
 export function buildApp(deps: AppDeps): Service {
   const app = createService(SERVICE_NAME);
+  const ledger = deps.ledger ?? new CreditLedger();
+  const history = deps.history ?? new JobHistory<JobRecord>();
 
-  app.get('/jobs', async () => ({ balance, jobs: history }));
+  app.get('/jobs', () => Promise.resolve({ balance: ledger.balance, jobs: history.list() }));
 
-  app.post('/credits/reset', async (request) => {
-    balance = INITIAL_BALANCE;
+  app.post('/credits/reset', (request) => {
+    const balance = ledger.reset();
     request.log.info({ balance }, 'credits reset');
-    return { balance };
+    return Promise.resolve({ balance });
   });
 
   app.post<{ Body: JobBody }>(
@@ -212,7 +214,7 @@ export function buildApp(deps: AppDeps): Service {
       const traceId = trace.getActiveSpan()?.spanContext().traceId ?? '';
       const scenario = readHeader(request, 'x-simulate-scenario');
 
-      const rejection = validateJob(jobId, agentType);
+      const rejection = validateJob(ledger, jobId, agentType);
       if (rejection) {
         request.log.warn({ jobId, jobName, reason: rejection.error }, 'job rejected');
         return reply.code(rejection.code).send({ error: rejection.error, traceId });
@@ -220,11 +222,11 @@ export function buildApp(deps: AppDeps): Service {
       const job: JobContext = { jobId, jobName, agentType: agentType as AgentType, traceId };
 
       const outcome = await callAgentAdapter(deps, job, inputData, scenario);
-      const settled = settleCredits(job, outcome);
-      const record = recordOutcome(settled, Math.round(performance.now() - startedAt));
+      const settled = settleCredits(ledger, job, outcome);
+      const record = recordOutcome(history, settled, Math.round(performance.now() - startedAt));
 
       if (record.status === 'COMPLETED') {
-        request.log.info({ jobId, agentType, creditsConsumed: record.creditsConsumed, balance }, 'job completed');
+        request.log.info({ jobId, agentType, creditsConsumed: record.creditsConsumed, balance: ledger.balance }, 'job completed');
         return reply.code(201).send(record);
       }
       request.log.error({ jobId, agentType, error: record.error }, 'job failed');
