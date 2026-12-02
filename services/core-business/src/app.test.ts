@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp, creditCost } from './app.js';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp, creditCost, type JobRecord } from './app.js';
+import { CreditLedger } from './credit-ledger.js';
+import { JobHistory } from './job-history.js';
 
 // Stands in for agent-adapter. Each test sets the status and body it should answer with.
 let adapterReply: { status: number; body: unknown; delayMs?: number } = { status: 200, body: {} };
@@ -24,6 +26,9 @@ const stub: Server = createServer((req, res) => {
   });
 });
 
+let adapterUrl: string;
+let ledger: CreditLedger;
+let history: JobHistory<JobRecord>;
 let app: ReturnType<typeof buildApp>;
 
 const job = { jobName: 'unit job', agentType: 'summarizer', inputData: 'some text' };
@@ -36,17 +41,23 @@ async function balance(): Promise<number> {
 beforeAll(async () => {
   await new Promise<void>((resolve) => stub.listen(0, '127.0.0.1', resolve));
   const { port } = stub.address() as AddressInfo;
-  app = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}` });
+  adapterUrl = `http://127.0.0.1:${port}`;
 });
 
-beforeEach(async () => {
+// Every test gets its own ledger and history, injected through buildApp deps.
+beforeEach(() => {
   adapterCalls = [];
   adapterHeaders = [];
-  await app.inject({ method: 'POST', url: '/credits/reset' });
+  ledger = new CreditLedger();
+  history = new JobHistory<JobRecord>();
+  app = buildApp({ agentAdapterUrl: adapterUrl, ledger, history });
+});
+
+afterEach(async () => {
+  await app.close();
 });
 
 afterAll(async () => {
-  await app.close();
   await new Promise<void>((resolve) => stub.close(() => resolve()));
 });
 
@@ -194,20 +205,21 @@ describe('core-business: POST /jobs', () => {
     const { port } = closed.address() as AddressInfo;
     await new Promise<void>((resolve) => closed.close(() => resolve()));
 
-    const unreachable = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}` });
+    const unreachableLedger = new CreditLedger();
+    const unreachable = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}`, ledger: unreachableLedger });
     try {
       const res = await unreachable.inject({ method: 'POST', url: '/jobs', payload: job });
       expect(res.statusCode).toBe(502);
       expect(res.json()).toMatchObject({ status: 'FAILED', creditsConsumed: 0, error: 'fetch failed' });
-      expect(await balance()).toBe(1000);
+      expect(unreachableLedger.balance).toBe(1000);
     } finally {
       await unreachable.close();
     }
   });
 
   it('fails the job with 502 and charges nothing when the adapter does not answer in time', async () => {
-    const { port } = stub.address() as AddressInfo;
-    const impatient = buildApp({ agentAdapterUrl: `http://127.0.0.1:${port}`, adapterTimeoutMs: 50 });
+    const impatientLedger = new CreditLedger();
+    const impatient = buildApp({ agentAdapterUrl: adapterUrl, adapterTimeoutMs: 50, ledger: impatientLedger });
     adapterReply = { ...completed(10), delayMs: 500 };
     try {
       const res = await impatient.inject({ method: 'POST', url: '/jobs', payload: job });
@@ -217,7 +229,7 @@ describe('core-business: POST /jobs', () => {
         creditsConsumed: 0,
         error: 'The operation was aborted due to timeout',
       });
-      expect(await balance()).toBe(1000);
+      expect(impatientLedger.balance).toBe(1000);
     } finally {
       await impatient.close();
     }
@@ -282,6 +294,71 @@ describe('core-business: x-simulate-scenario forwarding to the adapter', () => {
 
   it('forwards a repeated header as the joined string Node.js produces', async () => {
     expect(await forwardedScenario({ 'x-simulate-scenario': ['normal', 'timeout'] })).toBe('normal, timeout');
+  });
+});
+
+// R3: the balance and the history are injected, so a test can set them up directly and inspect them.
+describe('core-business: injected ledger and history', () => {
+  const completed = (tokensUsed: number) => ({ status: 200, body: { output: 'done', tokensUsed, steps: 3 } });
+
+  it('charges the injected ledger and records in the injected history', async () => {
+    adapterReply = completed(95);
+    const res = await app.inject({ method: 'POST', url: '/jobs', payload: job });
+
+    expect(ledger.balance).toBe(990);
+    expect(history.list()).toEqual([res.json()]);
+  });
+
+  it('rejects with 422 when the injected ledger starts below the minimum, without calling the adapter', async () => {
+    const poor = buildApp({ agentAdapterUrl: adapterUrl, ledger: new CreditLedger(49) });
+    try {
+      const res = await poor.inject({ method: 'POST', url: '/jobs', payload: job });
+      expect(res.statusCode).toBe(422);
+      expect(res.json()).toEqual({ error: 'Insufficient credits: 49 available, 50 required', traceId: '' });
+      expect(adapterCalls).toHaveLength(0);
+    } finally {
+      await poor.close();
+    }
+  });
+
+  it('resets the injected ledger to its own initial balance', async () => {
+    const small = new CreditLedger(200);
+    const smallApp = buildApp({ agentAdapterUrl: adapterUrl, ledger: small });
+    try {
+      small.charge(150);
+      const res = await smallApp.inject({ method: 'POST', url: '/credits/reset' });
+      expect(res.json()).toEqual({ balance: 200 });
+      expect(small.balance).toBe(200);
+    } finally {
+      await smallApp.close();
+    }
+  });
+
+  it('GET /jobs lists the injected history, which honors its own capacity', async () => {
+    const short = new JobHistory<JobRecord>(2);
+    const shortApp = buildApp({ agentAdapterUrl: adapterUrl, history: short });
+    try {
+      adapterReply = completed(1);
+      for (let i = 0; i < 3; i++) await shortApp.inject({ method: 'POST', url: '/jobs', payload: job });
+      const { jobs } = (await shortApp.inject({ method: 'GET', url: '/jobs' })).json() as { jobs: unknown[] };
+      expect(jobs).toHaveLength(2);
+      expect(jobs).toEqual(short.list());
+    } finally {
+      await shortApp.close();
+    }
+  });
+
+  it('two apps do not share state: each buildApp without deps gets its own ledger', async () => {
+    const other = buildApp({ agentAdapterUrl: adapterUrl });
+    try {
+      adapterReply = completed(500);
+      await other.inject({ method: 'POST', url: '/jobs', payload: job });
+      const otherBalance = ((await other.inject({ method: 'GET', url: '/jobs' })).json() as { balance: number }).balance;
+      expect(otherBalance).toBe(950);
+      expect(await balance()).toBe(1000);
+    } finally {
+      await other.close();
+    }
   });
 });
 
