@@ -203,7 +203,7 @@ agent-portal-frontend   fetch span                    (only for jobs sent from t
    └─ POST                                            (call to core-business)
       └─ core-business  POST /jobs
          ├─ validate-job-and-credits
-         ├─ prepare-agent-context
+         ├─ call-agent-adapter
          │  └─ POST                                   (call to agent-adapter)
          │     └─ agent-adapter  POST /execute
          │        ├─ translate-agent-payload
@@ -270,7 +270,7 @@ Three dashboards load automatically when `lgtm` starts. Open **Dashboards → Ag
    - **Fleet baseline**: p50, p95 and p99 job duration per agent type over the last hour, to compare this job against;
    - all of the job's logs from every service, oldest first.
 
-Everything in it comes from the job's trace and logs. **Metrics never identify a job:** no metric label holds a job name or ID. Metric labels are limited to `agent_type`, `status`, `status_code` and HTTP fields. Job name and ID exist only on spans (`settle-credits`, `prepare-agent-context`) and in logs.
+Everything in it comes from the job's trace and logs. **Metrics never identify a job:** no metric label holds a job name or ID. Metric labels are limited to `agent_type`, `status`, `status_code` and HTTP fields. Job name and ID exist only on spans (`settle-credits`, `call-agent-adapter`) and in logs.
 
 **Agent Portal · SRE Overview:** where the system is slow, failing or retrying. It refreshes every 10 s and can be filtered by **Service** and **Agent type**.
 
