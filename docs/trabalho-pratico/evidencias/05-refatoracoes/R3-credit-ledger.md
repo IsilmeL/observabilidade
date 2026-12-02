@@ -1,7 +1,7 @@
 # R3: ledger de créditos e histórico de jobs
 
 - **Branch:** `refactor/r3-credit-ledger`
-- **PR:** pendente
+- **PR:** [#10](https://github.com/IsilmeL/observabilidade/pull/10)
 - **Dívidas tratadas:** TD-02; prepara o `fix/` de TD-03 ([registro](../02-leitura-de-codigo/divida-tecnica.md))
 
 ## 1. Técnicas (catálogo de Fowler, *Refactoring*, 2ª ed.)
@@ -138,7 +138,26 @@ Só o `core-business` mudou. O `package-lock.json` não foi alterado (não há d
 
 ## 9. CI e SonarQube Cloud
 
-_A preencher com a execução do PR._
+### 9.1 Execuções da pipeline
+
+| Execução | Evento | Commit | Resultado |
+|---|---|---|---|
+| [46780241437](https://github.com/IsilmeL/observabilidade/actions/runs/46780241437) | push | `4e9ed7d` | changes, quality, test, sonar, e2e amd64 e e2e arm64 passaram |
+| [46780294769](https://github.com/IsilmeL/observabilidade/actions/runs/46780294769) | pull_request | `4e9ed7d` | todos os jobs executados passaram, inclusive o `version-check` (só o `core-business` mudou, 1.0.4 → 1.0.5) |
+
+Verde na primeira execução. Os jobs e2e (stack inteira, telemetria incluída) levaram de 1min56s a 2min30s.
+
+### 9.2 SonarQube Cloud no PR
+
+| Medida no código novo | Valor |
+|---|---|
+| Quality gate | **passou** |
+| Issues novas | 0 |
+| Cobertura | 97,6% (mínimo do gate: 80%) |
+| Duplicação | 0,0% (máximo do gate: 3%) |
+| Security hotspots | 0 |
+
+O fechamento das duas ocorrências de S7503 em `GET /jobs` e `POST /credits/reset` aparece na análise da `main` depois do merge.
 
 ## 10. Registro de dívida técnica
 
